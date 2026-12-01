@@ -31,14 +31,20 @@ interface YouTubeApi {
   };
 }
 
+interface PinterestUtils {
+  build: () => void;
+}
+
 declare global {
   interface Window {
     YT?: YouTubeApi;
     onYouTubeIframeAPIReady?: () => void;
+    PinUtils?: PinterestUtils;
   }
 }
 
 let youtubeApiPromise: Promise<YouTubeApi> | undefined;
+let pinterestWidgetsPromise: Promise<void> | undefined;
 
 const loadYouTubeIframeApi = () => {
   if (window.YT?.Player) return Promise.resolve(window.YT);
@@ -71,6 +77,41 @@ const loadYouTubeIframeApi = () => {
   return youtubeApiPromise;
 };
 
+const loadPinterestWidgets = () => {
+  if (window.PinUtils?.build) return Promise.resolve();
+  if (pinterestWidgetsPromise) return pinterestWidgetsPromise;
+
+  pinterestWidgetsPromise = new Promise<void>((resolve, reject) => {
+    let script = document.querySelector<HTMLScriptElement>('script[src="https://assets.pinterest.com/js/pinit.js"]');
+    if (!script) {
+      script = document.createElement('script');
+      script.src = 'https://assets.pinterest.com/js/pinit.js';
+      script.async = true;
+      script.defer = true;
+    }
+
+    script.addEventListener('load', () => {
+      if (window.PinUtils?.build) {
+        resolve();
+      } else {
+        pinterestWidgetsPromise = undefined;
+        reject(new Error('O widget do Pinterest não foi inicializado.'));
+      }
+    }, { once: true });
+
+    script.addEventListener('error', () => {
+      pinterestWidgetsPromise = undefined;
+      reject(new Error('Não foi possível carregar o widget do Pinterest.'));
+    }, { once: true });
+
+    if (!script.isConnected) {
+      document.head.appendChild(script);
+    }
+  });
+
+  return pinterestWidgetsPromise;
+};
+
 interface Video {
   id: string;
   title: string;
@@ -89,6 +130,11 @@ interface VideoPlayerProps {
   onClose: () => void;
   relatedVideos: Video[];
   onVideoSelect: (video: Video) => void;
+  recommendedSeries?: {
+    name: string;
+    video: Video;
+    trailerVideo?: Video;
+  };
   isFavorite: boolean;
   onToggleFavorite: () => void;
   hasNextEpisode?: boolean;
@@ -110,11 +156,107 @@ const getYouTubeId = (url?: string) => {
   return null;
 };
 
+const getInternetArchiveEmbedUrl = (url?: string) => {
+  if (!url) return null;
+
+  try {
+    const parsedUrl = new URL(url);
+    if (!['archive.org', 'www.archive.org'].includes(parsedUrl.hostname.toLowerCase())) {
+      return null;
+    }
+
+    const itemMatch = parsedUrl.pathname.match(/^\/(?:details|embed)\/([^/]+)\/?$/);
+    if (!itemMatch) return null;
+
+    parsedUrl.protocol = 'https:';
+    parsedUrl.pathname = `/embed/${itemMatch[1]}`;
+    return parsedUrl.toString();
+  } catch {
+    return null;
+  }
+};
+
+const isPinterestUrl = (url?: string) => {
+  if (!url) return false;
+
+  try {
+    const parsedUrl = new URL(url);
+    const hostname = parsedUrl.hostname.toLowerCase();
+    return parsedUrl.protocol === 'https:' &&
+      (hostname === 'pin.it' || hostname === 'pinterest.com' || hostname.endsWith('.pinterest.com'));
+  } catch {
+    return false;
+  }
+};
+
+const isInternetArchiveUrl = (url?: string) => {
+  if (!url) return false;
+
+  try {
+    const parsedUrl = new URL(url);
+    const hostname = parsedUrl.hostname.toLowerCase();
+    return parsedUrl.protocol === 'https:' &&
+      (hostname === 'archive.org' || hostname.endsWith('.archive.org'));
+  } catch {
+    return false;
+  }
+};
+
+const getInternetArchiveFileUrl = (url?: string) => {
+  if (!url) return null;
+
+  try {
+    const parsedUrl = new URL(url);
+    if (!['archive.org', 'www.archive.org'].includes(parsedUrl.hostname.toLowerCase())) {
+      return null;
+    }
+
+    const fileMatch = parsedUrl.pathname.match(
+      /^\/details\/([^/]+)\/(.+\.(?:mp4|webm|mov|m4v|ogv))$/i,
+    );
+    if (!fileMatch) return null;
+
+    parsedUrl.protocol = 'https:';
+    parsedUrl.pathname = `/download/${fileMatch[1]}/${fileMatch[2]}`;
+    return parsedUrl.toString();
+  } catch {
+    return null;
+  }
+};
+
+const getCatboxVideoUrl = (url?: string) => {
+  if (!url) return null;
+
+  try {
+    const parsedUrl = new URL(url);
+    if (
+      parsedUrl.hostname.toLowerCase() !== 'files.catbox.moe' ||
+      parsedUrl.pathname === '/'
+    ) {
+      return null;
+    }
+
+    parsedUrl.protocol = 'https:';
+    return parsedUrl.toString();
+  } catch {
+    return null;
+  }
+};
+
+const getVideoMimeType = (url: string) => {
+  const extension = url.split(/[?#]/, 1)[0].split('.').pop()?.toLowerCase();
+  if (extension === 'mkv') return 'video/x-matroska';
+  if (extension === 'webm') return 'video/webm';
+  if (extension === 'ogv') return 'video/ogg';
+  return 'video/mp4';
+};
+
 export const VideoPlayer: React.FC<VideoPlayerProps> = ({
   video,
   onClose,
   relatedVideos,
   onVideoSelect,
+  recommendedSeries,
   isFavorite,
   onToggleFavorite,
   hasNextEpisode = false,
@@ -124,15 +266,17 @@ export const VideoPlayer: React.FC<VideoPlayerProps> = ({
   const containerRef = useRef<HTMLDivElement | null>(null);
   const youtubePlayerRef = useRef<YouTubePlayerInstance | null>(null);
   const youtubeContainerRef = useRef<HTMLDivElement | null>(null);
+  const pinterestEmbedRef = useRef<HTMLAnchorElement | null>(null);
   const activeYoutubeIdRef = useRef<string | null>(null);
   const currentYoutubeIdRef = useRef<string | null>(null);
   const onEndedRef = useRef(onEnded);
   const hasNextEpisodeRef = useRef(hasNextEpisode);
+  const recommendedSeriesRef = useRef(recommendedSeries);
   const nextEpisodeCancelledRef = useRef(false);
   const youtubeProgressIntervalRef = useRef<number | null>(null);
   const ageRatingTimeoutRef = useRef<number | null>(null);
   const ageRatingShownForVideoRef = useRef(false);
-  const backButtonTimeoutRef = useRef<number | null>(null);
+  const controlsTimeoutRef = useRef<number | null>(null);
   const videoEndedRef = useRef(false);
 
   // Mantemos a referência de objeto de URL apenas para vídeos locais, se necessário.
@@ -140,10 +284,17 @@ export const VideoPlayer: React.FC<VideoPlayerProps> = ({
   const objectUrlRef = useRef<string | null>(null);
 
   const youtubeId = video.youtubeId || getYouTubeId(video.videoUrl);
+  const internetArchiveEmbedUrl = getInternetArchiveEmbedUrl(video.videoUrl);
+  const internetArchiveFileUrl = getInternetArchiveFileUrl(video.videoUrl);
+  const catboxVideoUrl = getCatboxVideoUrl(video.videoUrl);
+  const isPinterestVideo = !youtubeId && isPinterestUrl(video.videoUrl);
+  const playbackUrl = internetArchiveFileUrl ?? catboxVideoUrl ?? video.videoUrl;
   currentYoutubeIdRef.current = youtubeId;
   onEndedRef.current = onEnded;
   hasNextEpisodeRef.current = hasNextEpisode;
+  recommendedSeriesRef.current = recommendedSeries;
   const isYouTubeVideo = Boolean(youtubeId);
+  const isInternetArchiveVideo = !isYouTubeVideo && !isPinterestVideo && Boolean(internetArchiveEmbedUrl);
 
   const [isPlaying, setIsPlaying] = useState(false);
   const [currentTime, setCurrentTime] = useState(0);
@@ -157,24 +308,26 @@ export const VideoPlayer: React.FC<VideoPlayerProps> = ({
   const [error, setError] = useState<string | null>(null);
   const [nextEpisodeCountdown, setNextEpisodeCountdown] = useState<number | null>(null);
   const [showAgeRating, setShowAgeRating] = useState(false);
-  const [showBackButton, setShowBackButton] = useState(true);
+  const [showControls, setShowControls] = useState(true);
+  const [showSeriesRecommendation, setShowSeriesRecommendation] = useState(false);
+  const [recommendationTrailerMuted, setRecommendationTrailerMuted] = useState(true);
 
-  const scheduleBackButtonHide = useCallback(() => {
-    if (backButtonTimeoutRef.current !== null) {
-      window.clearTimeout(backButtonTimeoutRef.current);
+  const scheduleControlsHide = useCallback(() => {
+    if (controlsTimeoutRef.current !== null) {
+      window.clearTimeout(controlsTimeoutRef.current);
     }
     if (videoEndedRef.current) return;
 
-    backButtonTimeoutRef.current = window.setTimeout(() => {
-      setShowBackButton(false);
-      backButtonTimeoutRef.current = null;
-    }, 3000);
+    controlsTimeoutRef.current = window.setTimeout(() => {
+      setShowControls(false);
+      controlsTimeoutRef.current = null;
+    }, 7000);
   }, []);
 
-  const revealBackButton = useCallback(() => {
-    setShowBackButton(true);
-    scheduleBackButtonHide();
-  }, [scheduleBackButtonHide]);
+  const revealControls = useCallback(() => {
+    setShowControls(true);
+    scheduleControlsHide();
+  }, [scheduleControlsHide]);
 
   const showAgeRatingOnStart = useCallback(() => {
     if (ageRatingShownForVideoRef.current) return;
@@ -212,16 +365,21 @@ export const VideoPlayer: React.FC<VideoPlayerProps> = ({
 
   const handleEpisodeEnded = useCallback(() => {
     videoEndedRef.current = true;
-    setShowBackButton(true);
-    if (backButtonTimeoutRef.current !== null) {
-      window.clearTimeout(backButtonTimeoutRef.current);
-      backButtonTimeoutRef.current = null;
+    setShowControls(true);
+    if (controlsTimeoutRef.current !== null) {
+      window.clearTimeout(controlsTimeoutRef.current);
+      controlsTimeoutRef.current = null;
     }
 
     const shouldAdvance = hasNextEpisodeRef.current && !nextEpisodeCancelledRef.current;
     nextEpisodeCancelledRef.current = true;
     clearNextEpisodeCountdown();
-    if (shouldAdvance) onEndedRef.current?.();
+    if (shouldAdvance) {
+      onEndedRef.current?.();
+    } else if (recommendedSeriesRef.current) {
+      setRecommendationTrailerMuted(true);
+      setShowSeriesRecommendation(true);
+    }
   }, [clearNextEpisodeCountdown]);
 
   const playNextEpisode = useCallback(() => {
@@ -233,20 +391,21 @@ export const VideoPlayer: React.FC<VideoPlayerProps> = ({
 
   useEffect(() => {
     videoEndedRef.current = false;
-    setShowBackButton(true);
-    scheduleBackButtonHide();
+    setShowControls(true);
+    scheduleControlsHide();
 
     return () => {
-      if (backButtonTimeoutRef.current !== null) {
-        window.clearTimeout(backButtonTimeoutRef.current);
-        backButtonTimeoutRef.current = null;
+      if (controlsTimeoutRef.current !== null) {
+        window.clearTimeout(controlsTimeoutRef.current);
+        controlsTimeoutRef.current = null;
       }
     };
-  }, [scheduleBackButtonHide, video.id]);
+  }, [scheduleControlsHide, video.id]);
 
   useEffect(() => {
     nextEpisodeCancelledRef.current = false;
     clearNextEpisodeCountdown();
+    setShowSeriesRecommendation(false);
     ageRatingShownForVideoRef.current = false;
     setShowAgeRating(false);
     if (ageRatingTimeoutRef.current !== null) {
@@ -310,7 +469,7 @@ export const VideoPlayer: React.FC<VideoPlayerProps> = ({
                 handleEpisodeEnded();
               } else if (event.data === api.PlayerState.PLAYING) {
                 setIsPlaying(true);
-                revealBackButton();
+                revealControls();
                 setLoading(false);
                 showAgeRatingOnStart();
                 if (youtubeProgressIntervalRef.current !== null) {
@@ -356,7 +515,7 @@ export const VideoPlayer: React.FC<VideoPlayerProps> = ({
       activeYoutubeIdRef.current = null;
       youtubeContainerRef.current?.replaceChildren();
     };
-  }, [handleEpisodeEnded, isYouTubeVideo, revealBackButton, showAgeRatingOnStart, updateNextEpisodeCountdown]);
+  }, [handleEpisodeEnded, isYouTubeVideo, revealControls, showAgeRatingOnStart, updateNextEpisodeCountdown]);
 
   useEffect(() => {
     if (!isYouTubeVideo || !youtubeId || !youtubePlayerRef.current || activeYoutubeIdRef.current === youtubeId) return;
@@ -370,7 +529,7 @@ export const VideoPlayer: React.FC<VideoPlayerProps> = ({
 
   // Eventos nativos do vídeo
   useEffect(() => {
-    if (isYouTubeVideo) {
+    if (isYouTubeVideo || isPinterestVideo || isInternetArchiveVideo) {
       return;
     }
 
@@ -381,13 +540,15 @@ export const VideoPlayer: React.FC<VideoPlayerProps> = ({
       setDuration(Number.isFinite(el.duration) ? el.duration : 0);
       setLoading(false);
     };
+    const onWaiting = () => setLoading(true);
+    const onPlaying = () => setLoading(false);
     const onTimeUpdate = () => {
       setCurrentTime(el.currentTime);
       updateNextEpisodeCountdown(el.duration - el.currentTime);
     };
     const onPlay = () => {
       setIsPlaying(true);
-      revealBackButton();
+      revealControls();
       showAgeRatingOnStart();
     };
     const onPause = () => setIsPlaying(false);
@@ -398,7 +559,9 @@ export const VideoPlayer: React.FC<VideoPlayerProps> = ({
       setLoading(false);
     };
 
-    el.addEventListener('loadedmetadata', onLoadedData);
+    el.addEventListener('loadeddata', onLoadedData);
+    el.addEventListener('waiting', onWaiting);
+    el.addEventListener('playing', onPlaying);
     el.addEventListener('timeupdate', onTimeUpdate);
     el.addEventListener('play', onPlay);
     el.addEventListener('pause', onPause);
@@ -406,14 +569,16 @@ export const VideoPlayer: React.FC<VideoPlayerProps> = ({
     el.addEventListener('error', onError);
 
     return () => {
-      el.removeEventListener('loadedmetadata', onLoadedData);
+      el.removeEventListener('loadeddata', onLoadedData);
+      el.removeEventListener('waiting', onWaiting);
+      el.removeEventListener('playing', onPlaying);
       el.removeEventListener('timeupdate', onTimeUpdate);
       el.removeEventListener('play', onPlay);
       el.removeEventListener('pause', onPause);
       el.removeEventListener('ended', onEndedEvent);
       el.removeEventListener('error', onError);
     };
-  }, [handleEpisodeEnded, isYouTubeVideo, revealBackButton, showAgeRatingOnStart, updateNextEpisodeCountdown, video]);
+  }, [handleEpisodeEnded, isInternetArchiveVideo, isPinterestVideo, isYouTubeVideo, revealControls, showAgeRatingOnStart, updateNextEpisodeCountdown, video]);
 
   // Carregamento da fonte do vídeo
   useEffect(() => {
@@ -440,35 +605,51 @@ export const VideoPlayer: React.FC<VideoPlayerProps> = ({
       return;
     }
 
+    if (isPinterestVideo) {
+      loadPinterestWidgets()
+        .then(() => {
+          window.PinUtils?.build();
+          setLoading(false);
+        })
+        .catch(loadError => {
+          console.error('Falha ao carregar o vídeo do Pinterest:', loadError);
+          setError('Não foi possível carregar o vídeo do Pinterest.');
+          setLoading(false);
+        });
+      return;
+    }
+
+    if (isInternetArchiveVideo) return;
+
     if (!el) return;
 
-    el.crossOrigin = 'anonymous';
+    if (catboxVideoUrl || isInternetArchiveUrl(video.videoUrl)) {
+      el.removeAttribute('crossorigin');
+    } else {
+      el.crossOrigin = 'anonymous';
+    }
     el.playsInline = true;
     el.preload = 'metadata';
 
-    console.log('URL de vídeo sendo usada:', video.videoUrl);
+    console.log('URL de vídeo sendo usada:', playbackUrl);
 
-    el.src = video.videoUrl;
     el.load();
 
     // tenta iniciar a reprodução e marca como tocando; não usamos Fullscreen API aqui
     el.play()
       .then(() => {
-        setLoading(false);
         setIsPlaying(true);
       })
       .catch(playError => {
         if (playError?.name === 'NotAllowedError' || playError?.name === 'AbortError') {
           console.log('Reprodução automática bloqueada ou abortada. Clique para iniciar.');
-          setLoading(false);
         } else {
           console.error('Erro ao tentar reproduzir:', playError);
-          setLoading(false);
         }
       });
 
     return () => {};
-  }, [video.videoUrl, isYouTubeVideo, youtubeId, onEnded]);
+  }, [playbackUrl, catboxVideoUrl, isInternetArchiveVideo, isPinterestVideo, isYouTubeVideo, youtubeId]);
 
   // não usamos fullscreen: deixamos o player preencher a viewport do navegador
 
@@ -552,7 +733,8 @@ export const VideoPlayer: React.FC<VideoPlayerProps> = ({
     <div
       ref={containerRef}
       className="fixed inset-0 bg-black bg-opacity-75 flex items-center justify-center z-50 overflow-hidden"
-      onMouseMove={revealBackButton}
+      onMouseMove={revealControls}
+      onTouchStart={revealControls}
     >
       <div className={`relative w-full`}>
         <div
@@ -564,15 +746,15 @@ export const VideoPlayer: React.FC<VideoPlayerProps> = ({
         >
           {loading && (
             <div
-              style={{
-                position: 'absolute',
-                left: 12,
-                top: 12,
-                color: '#fff',
-                zIndex: 2,
-              }}
+              className="absolute inset-0 z-[2] flex flex-col items-center justify-center gap-3 bg-black/50 text-white"
+              role="status"
+              aria-live="polite"
             >
-              Carregando...
+              <div
+                className="h-10 w-10 animate-spin rounded-full border-4 border-white/30 border-t-white"
+                aria-hidden="true"
+              />
+              <span>Carregando...</span>
             </div>
           )}
           {error && (
@@ -599,6 +781,34 @@ export const VideoPlayer: React.FC<VideoPlayerProps> = ({
                 className="absolute inset-0 h-full w-full"
               />
             </div>
+          ) : isPinterestVideo ? (
+            <div
+              className={`flex w-full items-center justify-center overflow-auto ${fillViewport || isFullscreen ? 'h-screen' : 'aspect-video'}`}
+            >
+              <a
+                ref={pinterestEmbedRef}
+                href={video.videoUrl}
+                data-pin-do="embedPin"
+                data-pin-width="large"
+                className="text-white underline"
+              >
+                Abrir vídeo no Pinterest
+              </a>
+            </div>
+          ) : isInternetArchiveVideo ? (
+            <div
+              className="relative w-full"
+              style={fillViewport || isFullscreen ? { height: '100vh' } : { paddingTop: '56.25%' }}
+            >
+              <iframe
+                src={internetArchiveEmbedUrl ?? undefined}
+                title={video.title}
+                allow="autoplay; fullscreen; picture-in-picture"
+                allowFullScreen
+                onLoad={() => setLoading(false)}
+                className="absolute inset-0 h-full w-full border-0"
+              />
+            </div>
           ) : (
             <video 
               ref={videoRef}
@@ -616,13 +826,17 @@ export const VideoPlayer: React.FC<VideoPlayerProps> = ({
                 objectFit: 'cover',
               }}
             >
-              <source src={video.videoUrl} type="video/mp4" /> 
+              <source src={playbackUrl} type={getVideoMimeType(playbackUrl)} />
               Seu navegador não suporta a tag de vídeo ou o formato MP4 não é reconhecido.
             </video>
           )}
 
-          {!isYouTubeVideo ? (
-            <div className="absolute bottom-0 left-0 right-0 bg-gradient-to-t from-black to-transparent p-4">
+          {!isYouTubeVideo && !isPinterestVideo && !isInternetArchiveVideo ? (
+            <div
+              className={`absolute bottom-0 left-0 right-0 bg-gradient-to-t from-black to-transparent p-4 transition-opacity duration-300 ${
+                showControls ? 'opacity-100' : 'pointer-events-none opacity-0'
+              }`}
+            >
               <div className="flex items-center justify-between mb-2">
                 <button onClick={handlePlayPause} className="text-white">
                   {isPlaying ? <Pause /> : <Play />}
@@ -670,14 +884,91 @@ export const VideoPlayer: React.FC<VideoPlayerProps> = ({
         </div>
       </div>
 
+      {showSeriesRecommendation && recommendedSeries && (
+        <div
+          className="fixed inset-0 z-[10002] flex items-center justify-center bg-black/80 p-6"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="series-recommendation-title"
+        >
+          <div className="w-full max-w-lg overflow-hidden rounded-2xl bg-slate-900 text-white shadow-2xl">
+            {recommendedSeries.trailerVideo?.youtubeId ? (
+              <iframe
+                src={`https://www.youtube.com/embed/${recommendedSeries.trailerVideo.youtubeId}?autoplay=1&mute=1&controls=1&rel=0&playsinline=1`}
+                title={`${recommendedSeries.name} - trailer`}
+                allow="autoplay; encrypted-media; picture-in-picture"
+                allowFullScreen
+                className="aspect-video w-full border-0"
+              />
+            ) : recommendedSeries.trailerVideo ? (
+              <div className="relative">
+                <video
+                  autoPlay
+                  muted={recommendationTrailerMuted}
+                  controls
+                  playsInline
+                  poster={recommendedSeries.trailerVideo.externalThumbnail}
+                  aria-label={`${recommendedSeries.name} - trailer`}
+                  className="aspect-video w-full bg-black object-contain"
+                >
+                  <source
+                    src={recommendedSeries.trailerVideo.videoUrl}
+                    type={getVideoMimeType(recommendedSeries.trailerVideo.videoUrl)}
+                  />
+                </video>
+                {recommendationTrailerMuted && (
+                  <button
+                    type="button"
+                    onClick={() => setRecommendationTrailerMuted(false)}
+                    className="absolute right-3 top-3 z-10 inline-flex items-center gap-2 rounded-full bg-black/75 px-3 py-2 text-sm font-semibold text-white hover:bg-black"
+                    aria-label="Ativar som do trailer"
+                  >
+                    <Volume size={18} />
+                    Ativar som
+                  </button>
+                )}
+              </div>
+            ) : (
+              <img
+                src={recommendedSeries.video.externalThumbnail}
+                alt={`Capa de ${recommendedSeries.name}`}
+                className="aspect-video w-full object-cover"
+              />
+            )}
+            <div className="space-y-4 p-6">
+              <p className="text-sm font-semibold uppercase tracking-wide text-sky-300">
+                Série finalizada!
+              </p>
+              <h2 id="series-recommendation-title" className="text-2xl font-bold">
+                Que tal assistir {recommendedSeries.name}?
+              </h2>
+              <div className="flex flex-wrap gap-3">
+                <button
+                  onClick={() => onVideoSelect(recommendedSeries.video)}
+                  className="rounded-lg bg-sky-600 px-4 py-2 font-semibold hover:bg-sky-500"
+                >
+                  Assistir série
+                </button>
+                <button
+                  onClick={onClose}
+                  className="rounded-lg bg-white/10 px-4 py-2 font-semibold hover:bg-white/20"
+                >
+                  Voltar ao catálogo
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
       <button
         onClick={onClose}
         aria-label="Voltar"
         title="Voltar"
-        onFocus={revealBackButton}
-        onBlur={scheduleBackButtonHide}
+        onFocus={revealControls}
+        onBlur={scheduleControlsHide}
         className={`absolute top-4 left-4 text-white bg-black bg-opacity-70 p-3 rounded-full shadow-lg transition-opacity duration-300 ${
-          showBackButton ? 'opacity-100' : 'pointer-events-none opacity-0'
+          showControls ? 'opacity-100' : 'pointer-events-none opacity-0'
         }`}
         style={{ zIndex: 9999 }}
       >
@@ -709,9 +1000,11 @@ export const VideoPlayer: React.FC<VideoPlayerProps> = ({
             role="status"
             aria-live="polite"
             className={`rounded-lg border px-4 py-3 text-sm font-medium text-white shadow-lg ${
-              video.ageRating === '12'
-                ? 'border-yellow-300 bg-yellow-600'
-                : 'border-green-300 bg-green-700'
+              video.ageRating === '10'
+                ? 'border-blue-300 bg-blue-600'
+                : video.ageRating === '12'
+                  ? 'border-yellow-300 bg-yellow-600'
+                  : 'border-green-300 bg-green-700'
             }`}
           >
             Classificação indicativa: <span className="font-bold">{video.ageRating}</span>

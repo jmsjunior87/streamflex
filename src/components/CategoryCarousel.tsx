@@ -1,7 +1,7 @@
 
 import { Heart, Clock } from 'lucide-react';
 import { useRef } from 'react';
-import { getAgeRatingClassName, getFallbackThumbnailUrl } from '@/lib/utils';
+import { getAgeRatingClassName, getFallbackThumbnailUrl, updateImageContainerAspectRatio } from '@/lib/utils';
 
 interface Video {
   id: string;
@@ -66,10 +66,11 @@ export const CategoryCarousel = ({
               className="flex-none w-48 md:w-64 group cursor-pointer"
               onClick={() => onVideoSelect(video)}
             >
-              <div className="relative rounded-2xl overflow-hidden shadow-lg group-hover:shadow-xl transition-all transform group-hover:scale-105">
+              <div className="relative aspect-video rounded-2xl overflow-hidden bg-slate-950 shadow-lg group-hover:shadow-xl transition-all transform group-hover:scale-105">
                 <img
                   src={video.externalThumbnail}
                   alt={video.title}
+                  onLoad={(event) => updateImageContainerAspectRatio(event.currentTarget)}
                   onError={(event) => {
                     event.currentTarget.onerror = null;
                     const nextSrc = getFallbackThumbnailUrl(event.currentTarget.src);
@@ -77,7 +78,7 @@ export const CategoryCarousel = ({
                       event.currentTarget.src = nextSrc;
                     }
                   }}
-                  className="w-full h-28 md:h-36 object-cover"
+                  className="absolute inset-0 h-full w-full object-contain"
                 />
                 
                 <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-transparent opacity-0 group-hover:opacity-100 transition-opacity" />

@@ -15,4 +15,5 @@ export interface Video {
   youtubeId?: string;
   vimeoId?: string;
   externalThumbnail: string;
+  contentType?: 'movie' | 'episode';
 }

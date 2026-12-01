@@ -1,7 +1,7 @@
 
 import { useState } from 'react';
 import { Heart, Clock, Search } from 'lucide-react';
-import { getAgeRatingClassName, getFallbackThumbnailUrl } from '@/lib/utils';
+import { getAgeRatingClassName, getFallbackThumbnailUrl, updateImageContainerAspectRatio } from '@/lib/utils';
 
 interface Video {
   id: string;
@@ -12,20 +12,33 @@ interface Video {
   description: string;
   videoUrl: string;
   externalThumbnail: string;
+  categoryId?: string;
+  contentType?: 'movie' | 'episode';
+}
+
+interface SearchSeries {
+  id: string;
+  name: string;
+  externalThumbnail: string;
+  contentType?: 'series' | 'movie';
 }
 
 interface SearchPageProps {
   videos: Video[];
+  series: SearchSeries[];
   searchQuery: string;
   onVideoSelect: (video: Video) => void;
+  onSeriesSelect: (categoryId: string) => void;
   favorites: string[];
   onToggleFavorite: (videoId: string) => void;
 }
 
 export const SearchPage = ({ 
   videos, 
+  series,
   searchQuery, 
   onVideoSelect, 
+  onSeriesSelect,
   favorites, 
   onToggleFavorite 
 }: SearchPageProps) => {
@@ -35,9 +48,22 @@ export const SearchPage = ({
   const categories = ['All', 'Cartoons', 'Educational', 'Adventure', 'Animals', 'Music Videos', 'Bedtime Stories'];
   const ageRatings = ['All', '1+', '2+', '3+', '4+'];
 
+  const normalizedSearch = searchQuery.trim().toLowerCase();
+  const filteredSeries = series.filter(item =>
+    item.contentType !== 'movie' &&
+    (!normalizedSearch || item.name.toLowerCase().includes(normalizedSearch)),
+  );
+  const filteredMovies = series.filter(item =>
+    item.contentType === 'movie' &&
+    (!normalizedSearch || item.name.toLowerCase().includes(normalizedSearch)),
+  );
+  const matchingSeriesIds = new Set([...filteredSeries, ...filteredMovies].map(item => item.id));
   const filteredVideos = videos.filter(video => {
-    const matchesSearch = video.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
-                         video.description.toLowerCase().includes(searchQuery.toLowerCase());
+    if (video.contentType === 'movie') return false;
+
+    const matchesSearch = video.title.toLowerCase().includes(normalizedSearch) ||
+                         video.description.toLowerCase().includes(normalizedSearch) ||
+                         Boolean(video.categoryId && matchingSeriesIds.has(video.categoryId));
     const matchesCategory = selectedCategory === 'All' || video.category === selectedCategory;
     const matchesAge = selectedAge === 'All' || video.ageRating === selectedAge;
     
@@ -81,11 +107,11 @@ export const SearchPage = ({
         </div>
         
         <p className="text-muted-foreground">
-          {filteredVideos.length} video{filteredVideos.length !== 1 ? 's' : ''} found
+          {filteredSeries.length} series, {filteredMovies.length} movie{filteredMovies.length === 1 ? '' : 's'} and {filteredVideos.length} episodes found
         </p>
       </div>
       
-      {filteredVideos.length === 0 ? (
+      {filteredSeries.length === 0 && filteredMovies.length === 0 && filteredVideos.length === 0 ? (
         <div className="text-center py-16">
           <div className="w-24 h-24 bg-muted rounded-full flex items-center justify-center mx-auto mb-6">
             <Search className="w-12 h-12 text-muted-foreground" />
@@ -96,66 +122,113 @@ export const SearchPage = ({
           </p>
         </div>
       ) : (
-        <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-4 md:gap-6">
-          {filteredVideos.map((video) => (
-            <div
-              key={video.id}
-              className="group cursor-pointer"
-              onClick={() => onVideoSelect(video)}
-            >
-              <div className="relative rounded-2xl overflow-hidden shadow-lg group-hover:shadow-xl transition-all transform group-hover:scale-105 mb-3">
-                <img
-                  src={video.externalThumbnail}
-                  alt={video.title}
-                  onError={(event) => {
-                    event.currentTarget.onerror = null;
-                    const nextSrc = getFallbackThumbnailUrl(event.currentTarget.src);
-                    if (nextSrc !== event.currentTarget.src) {
-                      event.currentTarget.src = nextSrc;
-                    }
-                  }}
-                  className="w-full h-32 md:h-40 object-cover"
-                />
-                
-                <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-transparent opacity-0 group-hover:opacity-100 transition-opacity" />
-                
-                <button
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    onToggleFavorite(video.id);
-                  }}
-                  className={`absolute top-2 right-2 p-2 rounded-full transition-all ${
-                    favorites.includes(video.id)
-                      ? 'bg-pink-500 text-white'
-                      : 'bg-white/20 text-white opacity-0 group-hover:opacity-100'
-                  }`}
-                >
-                  <Heart className={`w-4 h-4 ${favorites.includes(video.id) ? 'fill-current' : ''}`} />
-                </button>
-                
-                <div className="absolute bottom-2 left-2 flex items-center space-x-1 text-white text-xs">
-                  <Clock className="w-3 h-3" />
-                  <span>{video.duration}</span>
-                </div>
-                
-                <div className="absolute bottom-2 right-2 text-white text-xs">
-                  <span className={`${getAgeRatingClassName(video.ageRating)} px-2 py-1 rounded-full`}>
-                    {video.ageRating}
-                  </span>
-                </div>
+        <>
+          {(filteredSeries.length > 0 || filteredMovies.length > 0) && (
+            <section className="mb-10">
+              <h3 className="mb-4 text-xl font-bold text-foreground">Series and Movies</h3>
+              <div className="grid grid-cols-2 gap-4 md:grid-cols-3 md:gap-6 lg:grid-cols-4 xl:grid-cols-5">
+                {[...filteredMovies, ...filteredSeries].map(item => (
+                  <button
+                    key={item.id}
+                    type="button"
+                    className="group cursor-pointer text-left"
+                    onClick={() => onSeriesSelect(item.id)}
+                  >
+                    <div className="relative mb-3 aspect-video overflow-hidden rounded-2xl border border-gray-200 bg-slate-950 shadow-lg transition-all group-hover:scale-105 group-hover:border-blue-400 group-hover:shadow-xl dark:border-slate-700 dark:group-hover:border-blue-500">
+                      <img
+                        src={item.externalThumbnail}
+                        alt={item.name}
+                        onLoad={(event) => updateImageContainerAspectRatio(event.currentTarget)}
+                        onError={(event) => {
+                          event.currentTarget.onerror = null;
+                          const nextSrc = getFallbackThumbnailUrl(event.currentTarget.src);
+                          if (nextSrc !== event.currentTarget.src) {
+                            event.currentTarget.src = nextSrc;
+                          }
+                        }}
+                        className="absolute inset-0 h-full w-full object-contain"
+                      />
+                      <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-transparent" />
+                      <span className="absolute bottom-2 left-2 rounded-full bg-black/50 px-2 py-1 text-xs text-white">
+                        {item.contentType === 'movie' ? 'Movie' : 'Series'}
+                      </span>
+                    </div>
+                    <h4 className="line-clamp-2 text-lg font-semibold text-foreground transition-colors group-hover:text-blue-600 dark:group-hover:text-blue-400">
+                      {item.name}
+                    </h4>
+                  </button>
+                ))}
               </div>
-              
-              <div className="space-y-1">
-                <h4 className="font-semibold text-lg text-foreground group-hover:text-blue-600 dark:group-hover:text-blue-400 transition-colors line-clamp-2">
-                  {video.title}
-                </h4>
-                <p className="text-sm text-muted-foreground line-clamp-1">
-                  {video.category}
-                </p>
+            </section>
+          )}
+
+          {filteredVideos.length > 0 && (
+            <section>
+              <h3 className="mb-4 text-xl font-bold text-foreground">Episodes</h3>
+              <div className="grid grid-cols-2 gap-4 md:grid-cols-3 md:gap-6 lg:grid-cols-4 xl:grid-cols-5">
+                {filteredVideos.map(video => (
+                  <div
+                    key={video.id}
+                    className="group cursor-pointer"
+                    onClick={() => onVideoSelect(video)}
+                  >
+                    <div className="relative mb-3 aspect-video overflow-hidden rounded-2xl border border-gray-200 bg-slate-950 shadow-lg transition-all group-hover:scale-105 group-hover:border-blue-400 group-hover:shadow-xl dark:border-slate-700 dark:group-hover:border-blue-500">
+                      <img
+                        src={video.externalThumbnail}
+                        alt={video.title}
+                        onLoad={(event) => updateImageContainerAspectRatio(event.currentTarget)}
+                        onError={(event) => {
+                          event.currentTarget.onerror = null;
+                          const nextSrc = getFallbackThumbnailUrl(event.currentTarget.src);
+                          if (nextSrc !== event.currentTarget.src) {
+                            event.currentTarget.src = nextSrc;
+                          }
+                        }}
+                        className="absolute inset-0 h-full w-full object-contain"
+                      />
+
+                      <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-transparent opacity-0 transition-opacity group-hover:opacity-100" />
+
+                      <button
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          onToggleFavorite(video.id);
+                        }}
+                        className={`absolute right-2 top-2 rounded-full p-2 transition-all ${
+                          favorites.includes(video.id)
+                            ? 'bg-pink-500 text-white'
+                            : 'bg-white/20 text-white opacity-0 group-hover:opacity-100'
+                        }`}
+                      >
+                        <Heart className={`h-4 w-4 ${favorites.includes(video.id) ? 'fill-current' : ''}`} />
+                      </button>
+
+                      <div className="absolute bottom-2 left-2 flex items-center space-x-1 text-xs text-white">
+                        <Clock className="h-3 w-3" />
+                        <span>{video.duration}</span>
+                      </div>
+
+                      <div className="absolute bottom-2 right-2 text-xs text-white">
+                        <span className={`${getAgeRatingClassName(video.ageRating)} rounded-full px-2 py-1`}>
+                          {video.ageRating}
+                        </span>
+                      </div>
+                    </div>
+
+                    <div className="space-y-1">
+                      <h4 className="line-clamp-2 text-lg font-semibold text-foreground transition-colors group-hover:text-blue-600 dark:group-hover:text-blue-400">
+                        {video.title}
+                      </h4>
+                      <p className="line-clamp-1 text-sm text-muted-foreground">
+                        {video.category}
+                      </p>
+                    </div>
+                  </div>
+                ))}
               </div>
-            </div>
-          ))}
-        </div>
+            </section>
+          )}
+        </>
       )}
     </div>
   );

@@ -22,7 +22,16 @@ export function getFallbackThumbnailUrl(url: string) {
 }
 
 export function getAgeRatingClassName(ageRating: string) {
+  if (ageRating === "10") return "bg-blue-500"
   return ageRating === "12" ? "bg-yellow-500" : "bg-green-500"
+}
+
+export function updateImageContainerAspectRatio(image: HTMLImageElement) {
+  if (!image.naturalWidth || !image.naturalHeight || !image.parentElement) {
+    return
+  }
+
+  image.parentElement.style.aspectRatio = `${image.naturalWidth} / ${image.naturalHeight}`
 }
 
 export function cn(...inputs: ClassValue[]) {
