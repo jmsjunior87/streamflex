@@ -1,11 +1,11 @@
 
-import { Search, User, Home, Heart, Settings } from 'lucide-react';
+import { Search, User, Home, Heart, Tv, Gamepad2 } from 'lucide-react';
 import { useState } from 'react';
 import { ThemeToggle } from './ThemeToggle';
 
 interface HeaderProps {
-  currentPage: 'home' | 'search' | 'favorites' | 'profiles';
-  onPageChange: (page: 'home' | 'search' | 'favorites' | 'profiles') => void;
+  currentPage: 'home' | 'search' | 'favorites' | 'profiles' | 'tv' | 'games';
+  onPageChange: (page: 'home' | 'search' | 'favorites' | 'profiles' | 'tv' | 'games') => void;
   searchQuery: string;
   onSearchChange: (query: string) => void;
   profileName: string;
@@ -42,6 +42,26 @@ export const Header = ({
               }`}
             >
               Home
+            </button>
+            <button
+              onClick={() => onPageChange('tv')}
+              className={`px-4 py-2 rounded-full transition-all ${
+                currentPage === 'tv'
+                  ? 'bg-red-500 text-white shadow-lg'
+                  : 'text-muted-foreground hover:text-red-600 hover:bg-red-50 dark:hover:bg-red-950'
+              }`}
+            >
+              TV
+            </button>
+            <button
+              onClick={() => onPageChange('games')}
+              className={`px-4 py-2 rounded-full transition-all ${
+                currentPage === 'games'
+                  ? 'bg-amber-500 text-white shadow-lg'
+                  : 'text-muted-foreground hover:text-amber-600 hover:bg-amber-50 dark:hover:bg-amber-950'
+              }`}
+            >
+              Jogos
             </button>
             <button
               onClick={() => onPageChange('favorites')}
@@ -110,6 +130,30 @@ export const Header = ({
             <span className="text-xs font-medium">Search</span>
           </button>
           
+          <button
+            onClick={() => onPageChange('tv')}
+            className={`flex flex-col items-center space-y-1 px-3 py-2 rounded-lg transition-all ${
+              currentPage === 'tv'
+                ? 'text-red-600 bg-red-50 dark:bg-red-950'
+                : 'text-muted-foreground'
+            }`}
+          >
+            <Tv className="w-6 h-6" />
+            <span className="text-xs font-medium">TV</span>
+          </button>
+
+          <button
+            onClick={() => onPageChange('games')}
+            className={`flex flex-col items-center space-y-1 px-2 py-2 rounded-lg transition-all ${
+              currentPage === 'games'
+                ? 'text-amber-600 bg-amber-50 dark:bg-amber-950'
+                : 'text-muted-foreground'
+            }`}
+          >
+            <Gamepad2 className="w-6 h-6" />
+            <span className="text-xs font-medium">Jogos</span>
+          </button>
+
           <button
             onClick={() => onPageChange('favorites')}
             className={`flex flex-col items-center space-y-1 px-4 py-2 rounded-lg transition-all ${

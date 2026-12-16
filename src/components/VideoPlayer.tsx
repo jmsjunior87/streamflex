@@ -1,13 +1,19 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { Play, Pause, Volume, VolumeOff, Maximize, ArrowLeft, Heart, X } from 'lucide-react';
+import { Play, Pause, Volume, VolumeOff, Maximize, ArrowLeft, Heart, X, ListVideo } from 'lucide-react';
+import { RufflePlayer } from '@/components/RufflePlayer';
 
 interface YouTubePlayerInstance {
   destroy: () => void;
   loadVideoById: (videoId: string) => void;
+  loadPlaylist: (playlist: string | { list: string; listType?: string; index?: number }, index?: number, startSeconds?: number) => void;
   pauseVideo: () => void;
   playVideo: () => void;
   getCurrentTime: () => number;
   getDuration: () => number;
+  seekTo: (seconds: number, allowSeekAhead: boolean) => void;
+  setVolume: (volume: number) => void;
+  mute: () => void;
+  unMute: () => void;
   getIframe: () => HTMLIFrameElement;
 }
 
@@ -19,7 +25,7 @@ interface YouTubeApi {
       playerVars: Record<string, number | string>;
       events: {
         onReady: (event: { target: YouTubePlayerInstance }) => void;
-        onStateChange: (event: { data: number }) => void;
+        onStateChange: (event: { data: number; target: YouTubePlayerInstance }) => void;
         onError: (event: { data: number }) => void;
       };
     },
@@ -31,19 +37,50 @@ interface YouTubeApi {
   };
 }
 
+interface VimeoPlayerInstance {
+  destroy: () => Promise<void>;
+  play: () => Promise<void>;
+  pause: () => Promise<void>;
+  setCurrentTime: (seconds: number) => Promise<number>;
+  getCurrentTime: () => Promise<number>;
+  getDuration: () => Promise<number>;
+  setMuted: (muted: boolean) => Promise<void>;
+  on: (event: string, callback: (data?: any) => void) => void;
+}
+
+interface VimeoApi {
+  Player: new (
+    iframe: HTMLIFrameElement,
+    options?: Record<string, string | number | boolean>,
+  ) => VimeoPlayerInstance;
+}
+
 interface PinterestUtils {
   build: () => void;
+}
+
+interface VideoSeason {
+  id: string;
+  name: string;
+  episodes: Video[];
+}
+
+interface TvChannel {
+  id: string;
+  name: string;
 }
 
 declare global {
   interface Window {
     YT?: YouTubeApi;
+    Vimeo?: VimeoApi;
     onYouTubeIframeAPIReady?: () => void;
     PinUtils?: PinterestUtils;
   }
 }
 
 let youtubeApiPromise: Promise<YouTubeApi> | undefined;
+let vimeoApiPromise: Promise<VimeoApi> | undefined;
 let pinterestWidgetsPromise: Promise<void> | undefined;
 
 const loadYouTubeIframeApi = () => {
@@ -75,6 +112,38 @@ const loadYouTubeIframeApi = () => {
   });
 
   return youtubeApiPromise;
+};
+
+export const preloadYouTubeIframeApi = () => loadYouTubeIframeApi();
+
+const loadVimeoPlayerApi = () => {
+  if (window.Vimeo?.Player) return Promise.resolve(window.Vimeo);
+  if (vimeoApiPromise) return vimeoApiPromise;
+
+  vimeoApiPromise = new Promise<VimeoApi>((resolve, reject) => {
+    let script = document.querySelector<HTMLScriptElement>('script[src="https://player.vimeo.com/api/player.js"]');
+    if (!script) {
+      script = document.createElement('script');
+      script.src = 'https://player.vimeo.com/api/player.js';
+      script.async = true;
+    }
+
+    script.addEventListener('load', () => {
+      if (window.Vimeo?.Player) resolve(window.Vimeo);
+      else {
+        vimeoApiPromise = undefined;
+        reject(new Error('A API de reprodução do Vimeo não foi inicializada.'));
+      }
+    }, { once: true });
+    script.addEventListener('error', () => {
+      vimeoApiPromise = undefined;
+      reject(new Error('Não foi possível carregar a API de reprodução do Vimeo.'));
+    }, { once: true });
+
+    if (!script.isConnected) document.head.appendChild(script);
+  });
+
+  return vimeoApiPromise;
 };
 
 const loadPinterestWidgets = () => {
@@ -120,14 +189,18 @@ interface Video {
   category: string;
   description: string;
   videoUrl: string;
+  youtubePlaylistId?: string;
+  youtubePlaylistIndex?: number;
   youtubeId?: string;
+  youtubePlayerLanguage?: string;
   externalThumbnail: string;
   extractionCode?: string;
 }
 
 interface VideoPlayerProps {
   video: Video;
-  onClose: () => void;
+  onClose: (positionSeconds?: number, durationSeconds?: number) => void;
+  resumeTime?: number;
   relatedVideos: Video[];
   onVideoSelect: (video: Video) => void;
   recommendedSeries?: {
@@ -138,7 +211,26 @@ interface VideoPlayerProps {
   isFavorite: boolean;
   onToggleFavorite: () => void;
   hasNextEpisode?: boolean;
+  nextEpisode?: Video;
   onEnded?: () => void;
+  isTvMode?: boolean;
+  forceMuted?: boolean;
+  tvSchedule?: Video[];
+  tvCurrentVideoId?: string;
+  tvChannels?: TvChannel[];
+  tvCurrentChannelId?: string;
+  onTvChannelSelect?: (
+    channelId: string,
+    currentPositionSeconds?: number,
+    currentDurationSeconds?: number,
+    currentChannelId?: string,
+  ) => void;
+  seriesSeasons?: VideoSeason[];
+  isPipMode?: boolean;
+  onPipExpand?: () => void;
+  onPipClose?: () => void;
+  onPositionChange?: (positionSeconds: number, durationSeconds: number) => void;
+  isTvForeground?: boolean;
 }
 
 const getYouTubeId = (url?: string) => {
@@ -154,6 +246,26 @@ const getYouTubeId = (url?: string) => {
     if (match?.[1]) return match[1];
   }
   return null;
+};
+
+const getDurationInSeconds = (duration: string) => {
+  if (!duration || duration.includes('--')) return 0;
+  const parts = duration.split(':').map(part => Number.parseFloat(part));
+  if (parts.some(part => !Number.isFinite(part) || part < 0)) return 0;
+  return parts.reduce((total, part) => total * 60 + part, 0);
+};
+
+const getVimeoId = (url?: string) => {
+  if (!url) return null;
+  try {
+    const parsedUrl = new URL(url);
+    const hostname = parsedUrl.hostname.toLowerCase();
+    if (hostname !== 'vimeo.com' && hostname !== 'www.vimeo.com' && hostname !== 'player.vimeo.com') return null;
+    const match = parsedUrl.pathname.match(/(?:^|\/)(?:video\/)?(\d+)(?:\/|$)/g)?.at(-1)?.match(/(\d+)/);
+    return match?.[1] ?? null;
+  } catch {
+    return null;
+  }
 };
 
 const getInternetArchiveEmbedUrl = (url?: string) => {
@@ -176,6 +288,23 @@ const getInternetArchiveEmbedUrl = (url?: string) => {
   }
 };
 
+const getGoogleDriveEmbedUrl = (url?: string) => {
+  if (!url) return null;
+
+  try {
+    const parsedUrl = new URL(url);
+    if (parsedUrl.hostname.toLowerCase() !== 'drive.google.com') return null;
+
+    const fileId = parsedUrl.pathname.match(/^\/file\/d\/([^/]+)/)?.[1] ??
+      parsedUrl.searchParams.get('id');
+    if (!fileId) return null;
+
+    return `https://drive.google.com/file/d/${encodeURIComponent(fileId)}/preview`;
+  } catch {
+    return null;
+  }
+};
+
 const isPinterestUrl = (url?: string) => {
   if (!url) return false;
 
@@ -184,19 +313,6 @@ const isPinterestUrl = (url?: string) => {
     const hostname = parsedUrl.hostname.toLowerCase();
     return parsedUrl.protocol === 'https:' &&
       (hostname === 'pin.it' || hostname === 'pinterest.com' || hostname.endsWith('.pinterest.com'));
-  } catch {
-    return false;
-  }
-};
-
-const isInternetArchiveUrl = (url?: string) => {
-  if (!url) return false;
-
-  try {
-    const parsedUrl = new URL(url);
-    const hostname = parsedUrl.hostname.toLowerCase();
-    return parsedUrl.protocol === 'https:' &&
-      (hostname === 'archive.org' || hostname.endsWith('.archive.org'));
   } catch {
     return false;
   }
@@ -243,6 +359,33 @@ const getCatboxVideoUrl = (url?: string) => {
   }
 };
 
+const getLainVideoUrl = (url?: string) => {
+  if (!url) return null;
+
+  try {
+    const parsedUrl = new URL(url);
+    const hostname = parsedUrl.hostname.toLowerCase();
+    if (hostname !== 'lain.la' && !hostname.endsWith('.lain.la')) return null;
+
+    parsedUrl.protocol = 'https:';
+    return parsedUrl.toString();
+  } catch {
+    return null;
+  }
+};
+
+const isLainEmbedUrl = (url?: string) => {
+  const lainUrl = getLainVideoUrl(url);
+  if (!lainUrl) return false;
+
+  try {
+    const pathname = new URL(lainUrl).pathname;
+    return !/\.(?:mp4|webm|mov|m4v|ogv|m3u8)$/i.test(pathname);
+  } catch {
+    return false;
+  }
+};
+
 const getVideoMimeType = (url: string) => {
   const extension = url.split(/[?#]/, 1)[0].split('.').pop()?.toLowerCase();
   if (extension === 'mkv') return 'video/x-matroska';
@@ -251,21 +394,47 @@ const getVideoMimeType = (url: string) => {
   return 'video/mp4';
 };
 
+const isFlashUrl = (url?: string) => {
+  if (!url) return false;
+  try {
+    return new URL(url).pathname.toLowerCase().endsWith('.swf');
+  } catch {
+    return /\.swf(?:[?#]|$)/i.test(url);
+  }
+};
+
 export const VideoPlayer: React.FC<VideoPlayerProps> = ({
   video,
   onClose,
+  resumeTime = 0,
   relatedVideos,
   onVideoSelect,
   recommendedSeries,
   isFavorite,
   onToggleFavorite,
   hasNextEpisode = false,
+  nextEpisode,
   onEnded,
+  isTvMode = false,
+  forceMuted = false,
+  tvSchedule = [],
+  tvCurrentVideoId,
+  tvChannels = [],
+  tvCurrentChannelId,
+  onTvChannelSelect,
+  seriesSeasons = [],
+  isPipMode = false,
+  onPipExpand,
+  onPipClose,
+  onPositionChange,
+  isTvForeground = false,
 }) => {
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const containerRef = useRef<HTMLDivElement | null>(null);
   const youtubePlayerRef = useRef<YouTubePlayerInstance | null>(null);
+  const vimeoPlayerRef = useRef<VimeoPlayerInstance | null>(null);
   const youtubeContainerRef = useRef<HTMLDivElement | null>(null);
+  const vimeoContainerRef = useRef<HTMLDivElement | null>(null);
   const pinterestEmbedRef = useRef<HTMLAnchorElement | null>(null);
   const activeYoutubeIdRef = useRef<string | null>(null);
   const currentYoutubeIdRef = useRef<string | null>(null);
@@ -278,32 +447,54 @@ export const VideoPlayer: React.FC<VideoPlayerProps> = ({
   const ageRatingShownForVideoRef = useRef(false);
   const controlsTimeoutRef = useRef<number | null>(null);
   const videoEndedRef = useRef(false);
+  const prefetchedTvVideoRef = useRef<HTMLVideoElement | null>(null);
+  const prefetchedTvUrlRef = useRef<string | null>(null);
+  const playbackPositionRef = useRef(resumeTime);
+  const playbackDurationRef = useRef(0);
+  const wasTvForegroundRef = useRef(isTvForeground);
+  const resumeTimeRef = useRef(resumeTime);
+  resumeTimeRef.current = resumeTime;
 
   // Mantemos a referência de objeto de URL apenas para vídeos locais, se necessário.
   const hlsRef = useRef<any>(null);
   const objectUrlRef = useRef<string | null>(null);
 
   const youtubeId = video.youtubeId || getYouTubeId(video.videoUrl);
+  const vimeoId = getVimeoId(video.videoUrl);
   const internetArchiveEmbedUrl = getInternetArchiveEmbedUrl(video.videoUrl);
+  const googleDriveEmbedUrl = getGoogleDriveEmbedUrl(video.videoUrl);
   const internetArchiveFileUrl = getInternetArchiveFileUrl(video.videoUrl);
   const catboxVideoUrl = getCatboxVideoUrl(video.videoUrl);
+  const lainUrl = getLainVideoUrl(video.videoUrl);
+  const isFlashVideo = isFlashUrl(video.videoUrl);
+  const isLainEmbed = !youtubeId && !isPinterestUrl(video.videoUrl) && isLainEmbedUrl(video.videoUrl);
   const isPinterestVideo = !youtubeId && isPinterestUrl(video.videoUrl);
-  const playbackUrl = internetArchiveFileUrl ?? catboxVideoUrl ?? video.videoUrl;
+  const playbackUrl = internetArchiveFileUrl ?? catboxVideoUrl ?? lainUrl ?? video.videoUrl;
   currentYoutubeIdRef.current = youtubeId;
   onEndedRef.current = onEnded;
   hasNextEpisodeRef.current = hasNextEpisode;
   recommendedSeriesRef.current = recommendedSeries;
-  const isYouTubeVideo = Boolean(youtubeId);
+  const isYouTubeVideo = Boolean(youtubeId || video.youtubePlaylistId);
+  const isVimeoVideo = Boolean(vimeoId);
   const isInternetArchiveVideo = !isYouTubeVideo && !isPinterestVideo && Boolean(internetArchiveEmbedUrl);
+  const isGoogleDriveVideo = !isYouTubeVideo && !isPinterestVideo && Boolean(googleDriveEmbedUrl);
+  const tvCurrentScheduleIndex = tvSchedule.findIndex(scheduledVideo => scheduledVideo.id === tvCurrentVideoId);
+  const nextScheduledVideo = tvCurrentScheduleIndex >= 0 ? tvSchedule[tvCurrentScheduleIndex + 1] : undefined;
+  const nextVideoToLoad = isTvMode ? nextScheduledVideo : nextEpisode;
+  const needsLainNoReferrer = Boolean(lainUrl) ||
+    (!isYouTubeVideo && Boolean(getLainVideoUrl(nextVideoToLoad?.videoUrl)));
 
   const [isPlaying, setIsPlaying] = useState(false);
   const [currentTime, setCurrentTime] = useState(0);
-  const [duration, setDuration] = useState(0);
+  const [duration, setDuration] = useState(() => getDurationInSeconds(video.duration));
   const [volume, setVolume] = useState(1);
   const [isMuted, setIsMuted] = useState(false);
+  const volumeRef = useRef(volume);
+  volumeRef.current = volume;
   const [isFullscreen, setIsFullscreen] = useState(false);
   // força o layout a preencher a viewport do navegador ao abrir
   const [fillViewport, setFillViewport] = useState(true);
+  const effectiveFillViewport = fillViewport && !isPipMode;
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [nextEpisodeCountdown, setNextEpisodeCountdown] = useState<number | null>(null);
@@ -311,6 +502,34 @@ export const VideoPlayer: React.FC<VideoPlayerProps> = ({
   const [showControls, setShowControls] = useState(true);
   const [showSeriesRecommendation, setShowSeriesRecommendation] = useState(false);
   const [recommendationTrailerMuted, setRecommendationTrailerMuted] = useState(true);
+  const [showTvSchedule, setShowTvSchedule] = useState(false);
+  const [showEpisodePicker, setShowEpisodePicker] = useState(false);
+  const [episodePickerSeasonId, setEpisodePickerSeasonId] = useState<string | null>(video.subcategoryId ?? null);
+  const forceMutedRef = useRef(forceMuted);
+  const internalMutedRef = useRef(isMuted);
+  forceMutedRef.current = forceMuted;
+  internalMutedRef.current = isMuted;
+
+  useEffect(() => {
+    const shouldMute = forceMuted || isMuted;
+    if (videoRef.current) videoRef.current.muted = shouldMute;
+    if (youtubePlayerRef.current) {
+      if (shouldMute) youtubePlayerRef.current.mute();
+      else youtubePlayerRef.current.unMute();
+    }
+    if (vimeoPlayerRef.current) {
+      vimeoPlayerRef.current.setMuted(shouldMute).catch(() => undefined);
+    }
+  }, [forceMuted, isMuted]);
+
+  useEffect(() => {
+    setEpisodePickerSeasonId(video.subcategoryId ?? null);
+    setDuration(getDurationInSeconds(video.duration));
+  }, [video.id, video.subcategoryId, video.duration]);
+
+  const selectedEpisodeSeason = seriesSeasons.find(season => season.id === episodePickerSeasonId)
+    ?? seriesSeasons.find(season => season.id === video.subcategoryId)
+    ?? seriesSeasons[0];
 
   const scheduleControlsHide = useCallback(() => {
     if (controlsTimeoutRef.current !== null) {
@@ -425,6 +644,29 @@ export const VideoPlayer: React.FC<VideoPlayerProps> = ({
     if (!isYouTubeVideo || !youtubeContainerRef.current) return;
 
     let disposed = false;
+    let resumeSeekTimer: number | null = null;
+    let resumeSeekAttempts = 0;
+    let resumeSeekPending = false;
+    let resumeSeekConfirmed = resumeTime <= 0;
+    const requestResumeSeek = (player: YouTubePlayerInstance) => {
+      if (resumeSeekConfirmed || resumeSeekPending || resumeTime <= 0) return;
+      try {
+        if (player.getCurrentTime() >= resumeTime - 2) {
+          resumeSeekConfirmed = true;
+          return;
+        }
+        if (resumeSeekAttempts >= 6) return;
+        resumeSeekAttempts += 1;
+        resumeSeekPending = true;
+        player.seekTo(resumeTime, true);
+        resumeSeekTimer = window.setTimeout(() => {
+          resumeSeekPending = false;
+          requestResumeSeek(player);
+        }, 750);
+      } catch {
+        resumeSeekPending = false;
+      }
+    };
     setError(null);
     setLoading(true);
 
@@ -438,17 +680,34 @@ export const VideoPlayer: React.FC<VideoPlayerProps> = ({
           videoId: currentYoutubeIdRef.current ?? youtubeId ?? '',
           playerVars: {
             autoplay: 1,
-            controls: 1,
+            controls: isTvMode ? 0 : 1,
+            disablekb: isTvMode ? 1 : 0,
+            mute: forceMuted || isMuted ? 1 : 0,
             enablejsapi: 1,
             modestbranding: 1,
             playsinline: 1,
             rel: 0,
             origin: window.location.origin,
+            ...(video.youtubePlayerLanguage ? { hl: video.youtubePlayerLanguage } : {}),
+            ...(video.youtubePlaylistId ? {
+              listType: 'playlist',
+              list: video.youtubePlaylistId,
+              index: video.youtubePlaylistIndex ?? 0,
+            } : {}),
           },
           events: {
             onReady: event => {
               const iframe = event.target.getIframe();
               iframe.title = video.title;
+              if (forceMutedRef.current || internalMutedRef.current) {
+                event.target.mute();
+              } else {
+                event.target.unMute();
+              }
+              event.target.setVolume(Math.round(volumeRef.current * 100));
+              setCurrentTime(Math.floor(event.target.getCurrentTime()));
+              const playerDuration = event.target.getDuration();
+              if (playerDuration > 0) setDuration(playerDuration);
               Object.assign(iframe.style, {
                 position: 'absolute',
                 top: '0',
@@ -457,6 +716,14 @@ export const VideoPlayer: React.FC<VideoPlayerProps> = ({
                 height: '100%',
                 border: '0',
               });
+              if (video.youtubePlaylistId) {
+                event.target.loadPlaylist({
+                  list: video.youtubePlaylistId,
+                  listType: 'playlist',
+                  index: video.youtubePlaylistIndex ?? 0,
+                });
+              }
+              if (isTvMode) event.target.playVideo();
               setLoading(false);
             },
             onStateChange: event => {
@@ -468,6 +735,13 @@ export const VideoPlayer: React.FC<VideoPlayerProps> = ({
                 }
                 handleEpisodeEnded();
               } else if (event.data === api.PlayerState.PLAYING) {
+                const position = event.target.getCurrentTime();
+                const duration = event.target.getDuration();
+                playbackPositionRef.current = position;
+                playbackDurationRef.current = duration;
+                setCurrentTime(Math.floor(position));
+                if (duration > 0) setDuration(duration);
+                requestResumeSeek(event.target);
                 setIsPlaying(true);
                 revealControls();
                 setLoading(false);
@@ -478,7 +752,14 @@ export const VideoPlayer: React.FC<VideoPlayerProps> = ({
                 youtubeProgressIntervalRef.current = window.setInterval(() => {
                   const player = youtubePlayerRef.current;
                   if (!player) return;
-                  updateNextEpisodeCountdown(player.getDuration() - player.getCurrentTime());
+                  const position = player.getCurrentTime();
+                  const duration = player.getDuration();
+                  playbackPositionRef.current = position;
+                  playbackDurationRef.current = duration;
+                  setCurrentTime(Math.floor(position));
+                  if (duration > 0) setDuration(duration);
+                  updateNextEpisodeCountdown(duration - position);
+                  onPositionChange?.(position, duration);
                 }, 250);
               } else if (event.data === api.PlayerState.PAUSED) {
                 setIsPlaying(false);
@@ -506,6 +787,10 @@ export const VideoPlayer: React.FC<VideoPlayerProps> = ({
 
     return () => {
       disposed = true;
+      if (resumeSeekTimer !== null) {
+        window.clearTimeout(resumeSeekTimer);
+        resumeSeekTimer = null;
+      }
       if (youtubeProgressIntervalRef.current !== null) {
         window.clearInterval(youtubeProgressIntervalRef.current);
         youtubeProgressIntervalRef.current = null;
@@ -515,7 +800,7 @@ export const VideoPlayer: React.FC<VideoPlayerProps> = ({
       activeYoutubeIdRef.current = null;
       youtubeContainerRef.current?.replaceChildren();
     };
-  }, [handleEpisodeEnded, isYouTubeVideo, revealControls, showAgeRatingOnStart, updateNextEpisodeCountdown]);
+  }, [handleEpisodeEnded, isTvMode, isYouTubeVideo, revealControls, showAgeRatingOnStart, updateNextEpisodeCountdown, video.youtubePlaylistId, video.youtubePlaylistIndex]);
 
   useEffect(() => {
     if (!isYouTubeVideo || !youtubeId || !youtubePlayerRef.current || activeYoutubeIdRef.current === youtubeId) return;
@@ -527,24 +812,197 @@ export const VideoPlayer: React.FC<VideoPlayerProps> = ({
     activeYoutubeIdRef.current = youtubeId;
   }, [isYouTubeVideo, video.title, youtubeId]);
 
+  useEffect(() => {
+    const becameTvForeground = isTvForeground && !wasTvForegroundRef.current;
+    wasTvForegroundRef.current = isTvForeground;
+    if (!isTvMode || !becameTvForeground) return;
+
+    const player = youtubePlayerRef.current;
+    if (!player) return;
+
+    try {
+      const resumeAt = resumeTimeRef.current;
+      if (resumeAt > 0 && player.getCurrentTime() < resumeAt - 2) {
+        player.seekTo(resumeAt, true);
+      }
+      player.playVideo();
+    } catch (playError) {
+      console.error('Falha ao retomar o canal do YouTube:', playError);
+    }
+  }, [isTvForeground, isTvMode]);
+
+  useEffect(() => {
+    if (!isVimeoVideo || !vimeoId || !vimeoContainerRef.current) return;
+
+    let disposed = false;
+    setError(null);
+    setLoading(true);
+
+    loadVimeoPlayerApi()
+      .then(api => {
+        if (disposed || !vimeoContainerRef.current) return;
+
+        const originalUrl = new URL(video.videoUrl);
+        const embedUrl = new URL(`https://player.vimeo.com/video/${vimeoId}`);
+        const privateHash = originalUrl.searchParams.get('h');
+        if (privateHash) embedUrl.searchParams.set('h', privateHash);
+        embedUrl.searchParams.set('autoplay', '1');
+        if (forceMutedRef.current || internalMutedRef.current) embedUrl.searchParams.set('muted', '1');
+        embedUrl.searchParams.set('controls', isTvMode ? '0' : '1');
+        embedUrl.searchParams.set('title', '0');
+        embedUrl.searchParams.set('byline', '0');
+        embedUrl.searchParams.set('portrait', '0');
+        embedUrl.searchParams.set('playsinline', '1');
+        embedUrl.searchParams.set('api', '1');
+
+        const iframe = document.createElement('iframe');
+        iframe.src = embedUrl.toString();
+        iframe.title = video.title;
+        iframe.allow = 'autoplay; fullscreen; picture-in-picture';
+        iframe.allowFullscreen = true;
+        Object.assign(iframe.style, {
+          position: 'absolute',
+          inset: '0',
+          width: '100%',
+          height: '100%',
+          border: '0',
+        });
+        vimeoContainerRef.current.appendChild(iframe);
+
+        const player = new api.Player(iframe, {
+          autoplay: true,
+          muted: forceMutedRef.current || internalMutedRef.current,
+          controls: !isTvMode,
+          playsinline: true,
+        });
+        vimeoPlayerRef.current = player;
+
+        player.on('loaded', async () => {
+          setLoading(false);
+          try {
+            const videoDuration = await player.getDuration();
+            setDuration(videoDuration);
+            playbackDurationRef.current = videoDuration;
+            await player.setMuted(forceMutedRef.current || internalMutedRef.current);
+            if (resumeTime > 0) {
+              await player.setCurrentTime(resumeTime);
+              playbackPositionRef.current = resumeTime;
+            }
+            await player.play();
+          } catch {
+            // Vimeo pode bloquear o autoplay; os controles do iframe continuam disponíveis.
+          }
+        });
+        player.on('timeupdate', (data: { seconds?: number; duration?: number }) => {
+          const seconds = data.seconds ?? 0;
+          const videoDuration = data.duration ?? 0;
+          playbackPositionRef.current = seconds;
+          playbackDurationRef.current = videoDuration;
+          setCurrentTime(seconds);
+          if (videoDuration > 0) setDuration(videoDuration);
+          updateNextEpisodeCountdown(videoDuration - seconds);
+          onPositionChange?.(seconds, videoDuration);
+        });
+        player.on('play', () => {
+          setIsPlaying(true);
+          setLoading(false);
+          revealControls();
+          showAgeRatingOnStart();
+        });
+        player.on('pause', () => setIsPlaying(false));
+        player.on('bufferstart', () => setLoading(true));
+        player.on('bufferend', () => setLoading(false));
+        player.on('ended', () => {
+          setIsPlaying(false);
+          handleEpisodeEnded();
+        });
+        player.on('error', (playerError: { message?: string }) => {
+          console.error('Erro no player do Vimeo:', playerError);
+          setError('O Vimeo não conseguiu carregar este vídeo.');
+          setLoading(false);
+        });
+      })
+      .catch(loadError => {
+        if (disposed) return;
+        console.error('Falha ao inicializar o player do Vimeo:', loadError);
+        setError('Não foi possível inicializar a reprodução do Vimeo.');
+        setLoading(false);
+      });
+
+    return () => {
+      disposed = true;
+      vimeoPlayerRef.current?.destroy().catch(() => undefined);
+      vimeoPlayerRef.current = null;
+      vimeoContainerRef.current?.replaceChildren();
+    };
+  }, [handleEpisodeEnded, isTvMode, isVimeoVideo, revealControls, showAgeRatingOnStart, updateNextEpisodeCountdown, video.id, video.title, video.videoUrl, vimeoId]);
+
   // Eventos nativos do vídeo
   useEffect(() => {
-    if (isYouTubeVideo || isPinterestVideo || isInternetArchiveVideo) {
+    if (isYouTubeVideo || isVimeoVideo || isPinterestVideo || isInternetArchiveVideo || isGoogleDriveVideo || isLainEmbed || isFlashVideo) {
       return;
     }
 
     const el = videoRef.current;
     if (!el) return;
 
+    let stallRecoveryTimeout: number | null = null;
+    let recoveredThisStall = false;
+    let resumeAfterRecovery: (() => void) | null = null;
     const onLoadedData = () => {
+      if (resumeTime > 0 && el.currentTime < 0.5) {
+        const resumeAt = Number.isFinite(el.duration)
+          ? Math.min(resumeTime, Math.max(0, el.duration - 0.5))
+          : resumeTime;
+        el.currentTime = resumeAt;
+        setCurrentTime(resumeAt);
+      }
       setDuration(Number.isFinite(el.duration) ? el.duration : 0);
+      playbackDurationRef.current = Number.isFinite(el.duration) ? el.duration : 0;
+      playbackPositionRef.current = el.currentTime;
       setLoading(false);
     };
-    const onWaiting = () => setLoading(true);
-    const onPlaying = () => setLoading(false);
+    const onWaiting = () => {
+      setLoading(true);
+      if (!isTvMode || el.currentTime <= 0 || stallRecoveryTimeout !== null || recoveredThisStall) return;
+
+      // Se a origem parar de enviar dados no meio do episódio, reconecte uma
+      // vez no ponto atual em vez de reiniciar a reprodução do começo.
+      stallRecoveryTimeout = window.setTimeout(() => {
+        stallRecoveryTimeout = null;
+        if (el.readyState >= HTMLMediaElement.HAVE_FUTURE_DATA || el.paused) return;
+
+        recoveredThisStall = true;
+        const resumeAt = el.currentTime;
+        resumeAfterRecovery = () => {
+          if (Number.isFinite(el.duration)) {
+            el.currentTime = Math.min(resumeAt, Math.max(0, el.duration - 0.5));
+          } else {
+            el.currentTime = resumeAt;
+          }
+          resumeAfterRecovery = null;
+          el.play().catch(() => undefined);
+        };
+        el.addEventListener('loadedmetadata', resumeAfterRecovery, { once: true });
+        const sourceElement = el.querySelector('source');
+        if (sourceElement) sourceElement.src = playbackUrl;
+        el.load();
+      }, 3000);
+    };
+    const onPlaying = () => {
+      setLoading(false);
+      if (stallRecoveryTimeout !== null) {
+        window.clearTimeout(stallRecoveryTimeout);
+        stallRecoveryTimeout = null;
+      }
+      recoveredThisStall = false;
+    };
     const onTimeUpdate = () => {
+      playbackPositionRef.current = el.currentTime;
+      playbackDurationRef.current = Number.isFinite(el.duration) ? el.duration : 0;
       setCurrentTime(el.currentTime);
       updateNextEpisodeCountdown(el.duration - el.currentTime);
+      onPositionChange?.(el.currentTime, Number.isFinite(el.duration) ? el.duration : 0);
     };
     const onPlay = () => {
       setIsPlaying(true);
@@ -569,6 +1027,8 @@ export const VideoPlayer: React.FC<VideoPlayerProps> = ({
     el.addEventListener('error', onError);
 
     return () => {
+      if (stallRecoveryTimeout !== null) window.clearTimeout(stallRecoveryTimeout);
+      if (resumeAfterRecovery) el.removeEventListener('loadedmetadata', resumeAfterRecovery);
       el.removeEventListener('loadeddata', onLoadedData);
       el.removeEventListener('waiting', onWaiting);
       el.removeEventListener('playing', onPlaying);
@@ -578,7 +1038,29 @@ export const VideoPlayer: React.FC<VideoPlayerProps> = ({
       el.removeEventListener('ended', onEndedEvent);
       el.removeEventListener('error', onError);
     };
-  }, [handleEpisodeEnded, isInternetArchiveVideo, isPinterestVideo, isYouTubeVideo, revealControls, showAgeRatingOnStart, updateNextEpisodeCountdown, video]);
+  }, [handleEpisodeEnded, isFlashVideo, isGoogleDriveVideo, isInternetArchiveVideo, isLainEmbed, isPinterestVideo, isYouTubeVideo, isVimeoVideo, isTvMode, playbackUrl, revealControls, showAgeRatingOnStart, updateNextEpisodeCountdown, video]);
+
+  // Pomf rejeita solicitações vindas do endereço local do player. O vídeo
+  // direto não aceita uma política de referência própria, então aplicamos a
+  // política ao documento enquanto um link Pomf está ativo ou sendo preparado.
+  useEffect(() => {
+    if (!needsLainNoReferrer) return;
+
+    const existingMeta = document.querySelector<HTMLMetaElement>('meta[name="referrer"]');
+    const previousContent = existingMeta?.content;
+    const referrerMeta = existingMeta ?? document.createElement('meta');
+    referrerMeta.name = 'referrer';
+    referrerMeta.content = 'no-referrer';
+    if (!existingMeta) document.head.appendChild(referrerMeta);
+
+    return () => {
+      if (existingMeta && previousContent !== undefined) {
+        existingMeta.content = previousContent;
+      } else {
+        referrerMeta.remove();
+      }
+    };
+  }, [needsLainNoReferrer]);
 
   // Carregamento da fonte do vídeo
   useEffect(() => {
@@ -600,7 +1082,7 @@ export const VideoPlayer: React.FC<VideoPlayerProps> = ({
     setError(null);
     setLoading(true);
 
-    if (isYouTubeVideo) {
+    if (isYouTubeVideo || isVimeoVideo || isFlashVideo) {
       setLoading(false);
       return;
     }
@@ -619,17 +1101,17 @@ export const VideoPlayer: React.FC<VideoPlayerProps> = ({
       return;
     }
 
-    if (isInternetArchiveVideo) return;
+    if (isLainEmbed) return;
+    if (isInternetArchiveVideo || isGoogleDriveVideo) return;
 
     if (!el) return;
 
-    if (catboxVideoUrl || isInternetArchiveUrl(video.videoUrl)) {
-      el.removeAttribute('crossorigin');
-    } else {
-      el.crossOrigin = 'anonymous';
-    }
+    // Vídeos diretos de terceiros não precisam de CORS para reprodução e
+    // alguns hosts não enviam os cabeçalhos CORS necessários.
+    el.removeAttribute('crossorigin');
     el.playsInline = true;
-    el.preload = 'metadata';
+    // Comece a buscar dados de reprodução imediatamente em todos os MP4 diretos.
+    el.preload = 'auto';
 
     console.log('URL de vídeo sendo usada:', playbackUrl);
 
@@ -649,7 +1131,59 @@ export const VideoPlayer: React.FC<VideoPlayerProps> = ({
       });
 
     return () => {};
-  }, [playbackUrl, catboxVideoUrl, isInternetArchiveVideo, isPinterestVideo, isYouTubeVideo, youtubeId]);
+  }, [playbackUrl, catboxVideoUrl, lainUrl, isFlashVideo, isGoogleDriveVideo, isInternetArchiveVideo, isPinterestVideo, isLainEmbed, isYouTubeVideo, isVimeoVideo, isTvMode, youtubeId]);
+
+  // Aquece o próximo arquivo antes da troca automática ou manual.
+  useEffect(() => {
+    const prefetchWindowSeconds = isTvMode ? 10 : 30;
+    if (duration <= 0 || duration - currentTime > prefetchWindowSeconds) return;
+    if (isTvMode && tvCurrentScheduleIndex < 0) return;
+
+    const currentVideo = videoRef.current;
+    if (!currentVideo || currentVideo.readyState < HTMLMediaElement.HAVE_FUTURE_DATA) return;
+    let bufferedAhead = 0;
+    for (let index = 0; index < currentVideo.buffered.length; index += 1) {
+      const start = currentVideo.buffered.start(index);
+      const end = currentVideo.buffered.end(index);
+      if (currentVideo.currentTime >= start && currentVideo.currentTime <= end) {
+        bufferedAhead = end - currentVideo.currentTime;
+        break;
+      }
+    }
+    // Não disputar banda com o episódio atual se ele ainda não tem uma reserva mínima.
+    if (bufferedAhead < 5) return;
+
+    const nextVideo = nextVideoToLoad;
+    if (!nextVideo || nextVideo.youtubeId || isPinterestUrl(nextVideo.videoUrl)) return;
+
+    const nextUrl =
+      getInternetArchiveFileUrl(nextVideo.videoUrl) ??
+      getCatboxVideoUrl(nextVideo.videoUrl) ??
+      getLainVideoUrl(nextVideo.videoUrl) ??
+      nextVideo.videoUrl;
+    if (!/\.(?:mp4|webm|mov|m4v|ogv|m3u8)(?:[?#].*)?$/i.test(nextUrl)) return;
+    if (prefetchedTvUrlRef.current === nextUrl) return;
+
+    const preloader = document.createElement('video');
+    preloader.preload = 'auto';
+    preloader.muted = true;
+    preloader.playsInline = true;
+    preloader.src = nextUrl;
+    preloader.load();
+    prefetchedTvVideoRef.current?.pause();
+    prefetchedTvVideoRef.current?.removeAttribute('src');
+    prefetchedTvVideoRef.current?.load();
+    prefetchedTvVideoRef.current = preloader;
+    prefetchedTvUrlRef.current = nextUrl;
+  }, [currentTime, duration, isTvMode, nextVideoToLoad]);
+
+  useEffect(() => () => {
+    prefetchedTvVideoRef.current?.pause();
+    prefetchedTvVideoRef.current?.removeAttribute('src');
+    prefetchedTvVideoRef.current?.load();
+    prefetchedTvVideoRef.current = null;
+    prefetchedTvUrlRef.current = null;
+  }, []);
 
   // não usamos fullscreen: deixamos o player preencher a viewport do navegador
 
@@ -657,11 +1191,19 @@ export const VideoPlayer: React.FC<VideoPlayerProps> = ({
   useEffect(() => {
     if (videoRef.current) {
       videoRef.current.volume = volume;
-      videoRef.current.muted = isMuted;
+      videoRef.current.muted = forceMuted || isMuted;
     }
-  }, [volume, isMuted, videoRef]);
+    youtubePlayerRef.current?.setVolume(Math.round(volume * 100));
+  }, [volume, isMuted, forceMuted]);
 
   const handlePlayPause = async () => {
+    if (isVimeoVideo) {
+      const player = vimeoPlayerRef.current;
+      if (!player) return;
+      await (isPlaying ? player.pause() : player.play()).catch(() => undefined);
+      return;
+    }
+
     if (isYouTubeVideo) {
       const player = youtubePlayerRef.current;
       if (!player) return;
@@ -681,10 +1223,59 @@ export const VideoPlayer: React.FC<VideoPlayerProps> = ({
     else await el.play().catch(() => {});
   };
 
+  const handleClose = () => {
+    let positionSeconds = currentTime;
+    try {
+      if (isYouTubeVideo && youtubePlayerRef.current) {
+        positionSeconds = youtubePlayerRef.current.getCurrentTime();
+      } else if (isVimeoVideo) {
+        positionSeconds = currentTime;
+      } else if (videoRef.current) {
+        positionSeconds = videoRef.current.currentTime;
+      }
+    } catch {
+      // Keep the last time reported by the player if a provider is already closing.
+    }
+    let durationSeconds = duration;
+    try {
+      if (isYouTubeVideo && youtubePlayerRef.current) {
+        durationSeconds = youtubePlayerRef.current.getDuration();
+      } else if (videoRef.current && Number.isFinite(videoRef.current.duration)) {
+        durationSeconds = videoRef.current.duration;
+      }
+    } catch {
+      // Preserve the last duration reported by the player if it is closing.
+    }
+    onClose(positionSeconds, durationSeconds);
+  };
+
   const handleSeek = (e: React.ChangeEvent<HTMLInputElement>) => {
+    if (isTvMode) return;
     const v = parseFloat(e.target.value || '0');
     setCurrentTime(v);
     if (videoRef.current) videoRef.current.currentTime = v;
+    if (youtubePlayerRef.current) youtubePlayerRef.current.seekTo(v, true);
+    if (isVimeoVideo) vimeoPlayerRef.current?.setCurrentTime(v).catch(() => undefined);
+  };
+
+  const handleSeekBy = (offsetSeconds: number) => {
+    if (isTvMode) return;
+
+    let position = currentTime;
+    let seekDuration = duration;
+    if (youtubePlayerRef.current) {
+      position = youtubePlayerRef.current.getCurrentTime();
+      seekDuration = youtubePlayerRef.current.getDuration();
+    } else if (videoRef.current) {
+      position = videoRef.current.currentTime;
+      seekDuration = videoRef.current.duration;
+    }
+
+    const upperBound = seekDuration > 0 ? seekDuration : Number.POSITIVE_INFINITY;
+    const nextPosition = Math.max(0, Math.min(upperBound, position + offsetSeconds));
+    setCurrentTime(nextPosition);
+    if (youtubePlayerRef.current) youtubePlayerRef.current.seekTo(nextPosition, true);
+    else if (videoRef.current) videoRef.current.currentTime = nextPosition;
   };
 
   const handleVolumeChange = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -692,12 +1283,16 @@ export const VideoPlayer: React.FC<VideoPlayerProps> = ({
     setVolume(v);
     setIsMuted(v === 0);
     if (videoRef.current) videoRef.current.volume = v;
+    youtubePlayerRef.current?.setVolume(Math.round(v * 100));
   };
 
   const toggleMute = () => {
-    if (!videoRef.current) return;
     const newMuted = !isMuted;
-    videoRef.current.muted = newMuted;
+    if (videoRef.current) videoRef.current.muted = newMuted;
+    if (youtubePlayerRef.current) {
+      if (newMuted) youtubePlayerRef.current.mute();
+      else youtubePlayerRef.current.unMute();
+    }
     setIsMuted(newMuted);
   };
 
@@ -732,16 +1327,37 @@ export const VideoPlayer: React.FC<VideoPlayerProps> = ({
   return (
     <div
       ref={containerRef}
-      className="fixed inset-0 bg-black bg-opacity-75 flex items-center justify-center z-50 overflow-hidden"
+      className={isPipMode
+        ? 'fixed bottom-4 right-4 z-[110] aspect-video w-[min(320px,calc(100vw-2rem))] overflow-hidden rounded-xl border border-white/20 bg-black shadow-2xl'
+        : 'fixed inset-0 bg-black bg-opacity-75 flex items-center justify-center z-50 overflow-hidden'}
       onMouseMove={revealControls}
       onTouchStart={revealControls}
     >
-      <div className={`relative w-full`}>
+      {isPipMode && onPipExpand && (
+        <button
+          type="button"
+          onClick={onPipExpand}
+          className="absolute right-12 top-2 z-[4] rounded-full bg-black/70 px-3 py-1 text-xs font-semibold text-white hover:bg-black"
+        >
+          Expandir
+        </button>
+      )}
+      {isPipMode && onPipClose && (
+        <button
+          type="button"
+          onClick={onPipClose}
+          aria-label="Fechar mini-player"
+          className="absolute right-2 top-2 z-[4] rounded-full bg-black/70 p-1 text-white hover:bg-black"
+        >
+          <X size={14} />
+        </button>
+      )}
+      <div className={`relative w-full ${isPipMode ? 'h-full' : ''}`}>
         <div
-          className={`relative w-full ${fillViewport || isFullscreen ? 'max-w-none' : 'max-w-4xl mx-auto'}`}
+          className={`relative w-full ${effectiveFillViewport || isFullscreen ? 'max-w-none' : 'max-w-4xl mx-auto'} ${isPipMode ? 'h-full' : ''}`}
           style={{
             background: '#000',
-            height: fillViewport || isFullscreen ? '100vh' : undefined,
+            height: effectiveFillViewport || isFullscreen ? '100vh' : isPipMode ? '100%' : undefined,
           }}
         >
           {loading && (
@@ -770,10 +1386,12 @@ export const VideoPlayer: React.FC<VideoPlayerProps> = ({
               {error}
             </div>
           )}
-          {isYouTubeVideo ? (
+          {isFlashVideo ? (
+            <RufflePlayer source={video.videoUrl} title={video.title} />
+          ) : isYouTubeVideo ? (
             <div
-              className={`relative w-full ${fillViewport || isFullscreen ? 'fullscreen' : ''}`}
-              style={fillViewport || isFullscreen ? { height: '100vh' } : { paddingTop: '56.25%' }}
+              className={`relative w-full ${effectiveFillViewport || isFullscreen ? 'fullscreen' : ''}`}
+              style={effectiveFillViewport || isFullscreen ? { height: '100vh' } : { height: isPipMode ? '100%' : undefined, paddingTop: isPipMode ? undefined : '56.25%' }}
             >
               <div
                 ref={youtubeContainerRef}
@@ -781,9 +1399,20 @@ export const VideoPlayer: React.FC<VideoPlayerProps> = ({
                 className="absolute inset-0 h-full w-full"
               />
             </div>
+          ) : isVimeoVideo ? (
+            <div
+              className={`relative w-full ${effectiveFillViewport || isFullscreen ? 'fullscreen' : ''}`}
+              style={effectiveFillViewport || isFullscreen ? { height: '100vh' } : { height: isPipMode ? '100%' : undefined, paddingTop: isPipMode ? undefined : '56.25%' }}
+            >
+              <div
+                ref={vimeoContainerRef}
+                aria-label={video.title}
+                className="absolute inset-0 h-full w-full"
+              />
+            </div>
           ) : isPinterestVideo ? (
             <div
-              className={`flex w-full items-center justify-center overflow-auto ${fillViewport || isFullscreen ? 'h-screen' : 'aspect-video'}`}
+              className={`flex w-full items-center justify-center overflow-auto ${effectiveFillViewport || isFullscreen ? 'h-screen' : isPipMode ? 'h-full' : 'aspect-video'}`}
             >
               <a
                 ref={pinterestEmbedRef}
@@ -795,10 +1424,24 @@ export const VideoPlayer: React.FC<VideoPlayerProps> = ({
                 Abrir vídeo no Pinterest
               </a>
             </div>
+          ) : isLainEmbed ? (
+            <div
+              className="relative w-full"
+              style={effectiveFillViewport || isFullscreen ? { height: '100vh' } : { height: isPipMode ? '100%' : undefined, paddingTop: isPipMode ? undefined : '56.25%' }}
+            >
+              <iframe
+                src={lainUrl ?? undefined}
+                title={video.title}
+                allow="autoplay; fullscreen; picture-in-picture"
+                allowFullScreen
+                onLoad={() => setLoading(false)}
+                className="absolute inset-0 h-full w-full border-0"
+              />
+            </div>
           ) : isInternetArchiveVideo ? (
             <div
               className="relative w-full"
-              style={fillViewport || isFullscreen ? { height: '100vh' } : { paddingTop: '56.25%' }}
+              style={effectiveFillViewport || isFullscreen ? { height: '100vh' } : { height: isPipMode ? '100%' : undefined, paddingTop: isPipMode ? undefined : '56.25%' }}
             >
               <iframe
                 src={internetArchiveEmbedUrl ?? undefined}
@@ -809,19 +1452,35 @@ export const VideoPlayer: React.FC<VideoPlayerProps> = ({
                 className="absolute inset-0 h-full w-full border-0"
               />
             </div>
+          ) : isGoogleDriveVideo ? (
+            <div
+              className="relative w-full"
+              style={effectiveFillViewport || isFullscreen ? { height: '100vh' } : { height: isPipMode ? '100%' : undefined, paddingTop: isPipMode ? undefined : '56.25%' }}
+            >
+              <iframe
+                src={googleDriveEmbedUrl ?? undefined}
+                title={video.title}
+                allow="autoplay; fullscreen; picture-in-picture"
+                allowFullScreen
+                onLoad={() => setLoading(false)}
+                className="absolute inset-0 h-full w-full border-0"
+              />
+            </div>
           ) : (
             <video 
               ref={videoRef}
+              preload="auto"
+              muted={forceMuted || isMuted}
               className="w-full"
               onClick={handlePlayPause}
               onEnded={onEnded}
               controls={false}
               style={{
-                position: fillViewport || isFullscreen ? 'absolute' : undefined,
+                position: effectiveFillViewport || isFullscreen ? 'absolute' : undefined,
                 top: 0,
                 left: 0,
                 width: '100%',
-                height: fillViewport || isFullscreen ? '100vh' : 'auto',
+                height: effectiveFillViewport || isFullscreen ? '100vh' : isPipMode ? '100%' : 'auto',
                 background: '#000',
                 objectFit: 'cover',
               }}
@@ -831,9 +1490,9 @@ export const VideoPlayer: React.FC<VideoPlayerProps> = ({
             </video>
           )}
 
-          {!isYouTubeVideo && !isPinterestVideo && !isInternetArchiveVideo ? (
+          {!isFlashVideo && !isYouTubeVideo && !isVimeoVideo && !isPinterestVideo && !isInternetArchiveVideo && !isGoogleDriveVideo && !isLainEmbed ? (
             <div
-              className={`absolute bottom-0 left-0 right-0 bg-gradient-to-t from-black to-transparent p-4 transition-opacity duration-300 ${
+              className={`absolute bottom-0 left-0 right-0 z-[2] bg-gradient-to-t from-black to-transparent p-4 transition-opacity duration-300 ${
                 showControls ? 'opacity-100' : 'pointer-events-none opacity-0'
               }`}
             >
@@ -841,14 +1500,37 @@ export const VideoPlayer: React.FC<VideoPlayerProps> = ({
                 <button onClick={handlePlayPause} className="text-white">
                   {isPlaying ? <Pause /> : <Play />}
                 </button>
+                <button
+                  type="button"
+                  onClick={() => handleSeekBy(-10)}
+                  disabled={isTvMode}
+                  aria-label="Voltar 10 segundos"
+                  title="Voltar 10 segundos"
+                  className="mx-2 inline-flex items-center gap-1 text-white disabled:cursor-not-allowed disabled:opacity-60"
+                >
+                  <span className="text-sm font-semibold">-10s</span>
+                </button>
                 <input
                   type="range"
                   min={0}
                   max={duration || 0}
                   value={currentTime}
                   onChange={handleSeek}
-                  className="flex-grow mx-4"
+                  disabled={isTvMode}
+                  aria-label={isTvMode ? 'Busca desativada na TV' : 'Buscar no vídeo'}
+                  title={isTvMode ? 'A busca fica desativada na TV' : undefined}
+                  className={`mx-4 flex-grow ${isTvMode ? 'cursor-not-allowed opacity-60' : ''}`}
                 />
+                <button
+                  type="button"
+                  onClick={() => handleSeekBy(10)}
+                  disabled={isTvMode}
+                  aria-label="Avançar 10 segundos"
+                  title="Avançar 10 segundos"
+                  className="mx-2 inline-flex items-center gap-1 text-white disabled:cursor-not-allowed disabled:opacity-60"
+                >
+                  <span className="text-sm font-semibold">+10s</span>
+                </button>
                 <div className="text-white text-sm">
                   {formatTime(currentTime)} / {formatTime(duration)}
                 </div>
@@ -950,7 +1632,7 @@ export const VideoPlayer: React.FC<VideoPlayerProps> = ({
                   Assistir série
                 </button>
                 <button
-                  onClick={onClose}
+                  onClick={handleClose}
                   className="rounded-lg bg-white/10 px-4 py-2 font-semibold hover:bg-white/20"
                 >
                   Voltar ao catálogo
@@ -961,8 +1643,218 @@ export const VideoPlayer: React.FC<VideoPlayerProps> = ({
         </div>
       )}
 
+      {isTvMode && (
+        <>
+          <button
+            type="button"
+            onClick={() => {
+              setShowTvSchedule(true);
+              revealControls();
+            }}
+            aria-label="Ver programação da TV"
+            title="Programação"
+            className={`absolute right-4 top-4 z-[10001] inline-flex items-center gap-2 rounded-full bg-black/75 px-4 py-3 text-sm font-medium text-white shadow-lg transition-opacity ${
+              showControls ? 'opacity-100' : 'pointer-events-none opacity-0'
+            }`}
+          >
+            <ListVideo size={18} />
+            <span>Programação</span>
+          </button>
+
+          {showTvSchedule && (
+            <div
+              className="fixed inset-0 z-[10003] flex justify-end bg-black/70"
+              role="dialog"
+              aria-modal="true"
+              aria-labelledby="tv-schedule-title"
+            >
+              <section className="flex h-full w-full max-w-md flex-col border-l border-white/10 bg-slate-950 text-white shadow-2xl">
+                <header className="flex items-center justify-between border-b border-white/10 px-5 py-4">
+                  <div>
+                    <h2 id="tv-schedule-title" className="text-xl font-semibold">Programação da TV</h2>
+                    <p className="mt-1 text-sm text-slate-400">Episódios aleatórios em sequência</p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setShowTvSchedule(false)}
+                    aria-label="Fechar programação"
+                    className="rounded-full p-2 text-slate-300 transition hover:bg-white/10 hover:text-white"
+                  >
+                    <X size={20} />
+                  </button>
+                </header>
+                {tvChannels.length > 0 && (
+                  <div className="border-b border-white/10 px-4 py-3">
+                    <h3 className="mb-2 text-sm font-semibold text-slate-200">Assistir outros canais</h3>
+                    <div className="flex gap-2 overflow-x-auto pb-1">
+                      {tvChannels.map(channel => {
+                        const isCurrentChannel = channel.id === tvCurrentChannelId;
+                        return (
+                          <button
+                            key={channel.id}
+                            type="button"
+                            disabled={isCurrentChannel}
+                            onClick={() => {
+                              onTvChannelSelect?.(
+                                channel.id,
+                                playbackPositionRef.current,
+                                playbackDurationRef.current,
+                                tvCurrentChannelId,
+                              );
+                              setShowTvSchedule(false);
+                            }}
+                            className={`shrink-0 rounded-full border px-3 py-2 text-sm transition ${
+                              isCurrentChannel
+                                ? 'border-red-400 bg-red-500/15 text-red-200'
+                                : 'border-white/15 text-slate-200 hover:bg-white/10'
+                            }`}
+                          >
+                            {channel.name}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+                )}
+                <div className="flex-1 space-y-2 overflow-y-auto p-4">
+                  {tvSchedule.map((scheduledVideo, index) => {
+                    const isOnAir = scheduledVideo.id === tvCurrentVideoId;
+                    return (
+                      <div
+                        key={scheduledVideo.id}
+                        className={`flex items-center gap-3 rounded-xl p-2 ${isOnAir ? 'bg-red-500/15 ring-1 ring-red-400/60' : 'bg-white/5'}`}
+                      >
+                        <img
+                          src={scheduledVideo.externalThumbnail}
+                          alt=""
+                          className="aspect-video w-28 shrink-0 rounded-lg bg-black object-cover"
+                        />
+                        <div className="min-w-0">
+                          <p className="truncate text-sm font-medium">{scheduledVideo.title}</p>
+                          <p className="truncate text-xs text-slate-400">{scheduledVideo.category}</p>
+                          <p className={`mt-1 text-xs font-semibold ${isOnAir ? 'text-red-300' : 'text-slate-500'}`}>
+                            {isOnAir
+                              ? 'NO AR'
+                              : index < tvCurrentScheduleIndex
+                                ? 'EXIBIDO'
+                                : `A SEGUIR · ${index - Math.max(tvCurrentScheduleIndex, 0)}`}
+                          </p>
+                        </div>
+                      </div>
+                    );
+                  })}
+                  {tvSchedule.length === 0 && (
+                    <p className="py-8 text-center text-sm text-slate-400">A programação está vazia.</p>
+                  )}
+                </div>
+              </section>
+            </div>
+          )}
+        </>
+      )}
+
+      {!isTvMode && seriesSeasons.some(season => season.episodes.length > 0) && (
+        <>
+          <button
+            type="button"
+            onClick={() => {
+              setShowEpisodePicker(true);
+              revealControls();
+            }}
+            aria-label="Escolher episódio ou temporada"
+            title="Episódios e temporadas"
+            className={`absolute right-4 top-4 z-[10001] inline-flex items-center gap-2 rounded-full bg-black/75 px-4 py-3 text-sm font-medium text-white shadow-lg transition-opacity ${
+              showControls ? 'opacity-100' : 'pointer-events-none opacity-0'
+            }`}
+          >
+            <ListVideo size={18} />
+            <span>Episódios</span>
+          </button>
+
+          {showEpisodePicker && (
+            <div
+              className="fixed inset-0 z-[10003] flex justify-end bg-black/70"
+              role="dialog"
+              aria-modal="true"
+              aria-labelledby="episode-picker-title"
+            >
+              <section className="flex h-full w-full max-w-md flex-col border-l border-white/10 bg-slate-950 text-white shadow-2xl">
+                <header className="flex items-center justify-between border-b border-white/10 px-5 py-4">
+                  <div className="min-w-0">
+                    <h2 id="episode-picker-title" className="text-xl font-semibold">Episódios e temporadas</h2>
+                    <p className="mt-1 truncate text-sm text-slate-400">{video.category}</p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setShowEpisodePicker(false)}
+                    aria-label="Fechar lista de episódios"
+                    className="ml-3 rounded-full p-2 text-slate-300 transition hover:bg-white/10 hover:text-white"
+                  >
+                    <X size={20} />
+                  </button>
+                </header>
+
+                {seriesSeasons.length > 1 && (
+                  <div className="border-b border-white/10 p-4">
+                    <label htmlFor="episode-picker-season" className="mb-2 block text-sm font-medium text-slate-300">
+                      Temporada
+                    </label>
+                    <select
+                      id="episode-picker-season"
+                      value={selectedEpisodeSeason?.id ?? ''}
+                      onChange={event => setEpisodePickerSeasonId(event.target.value)}
+                      className="w-full rounded-lg border border-white/15 bg-slate-900 px-3 py-2 text-white outline-none focus:border-sky-400"
+                    >
+                      {seriesSeasons.filter(season => season.episodes.length > 0).map(season => (
+                        <option key={season.id} value={season.id}>{season.name}</option>
+                      ))}
+                    </select>
+                  </div>
+                )}
+
+                <div className="flex-1 space-y-2 overflow-y-auto p-4">
+                  {selectedEpisodeSeason?.episodes.map((episode, index) => {
+                    const isCurrentEpisode = episode.id === video.id;
+                    return (
+                      <button
+                        key={episode.id}
+                        type="button"
+                        onClick={() => {
+                          setShowEpisodePicker(false);
+                          onVideoSelect(episode);
+                        }}
+                        className={`flex w-full items-center gap-3 rounded-xl p-2 text-left transition ${
+                          isCurrentEpisode
+                            ? 'bg-sky-500/20 ring-1 ring-sky-400/60'
+                            : 'bg-white/5 hover:bg-white/10'
+                        }`}
+                      >
+                        <img
+                          src={episode.externalThumbnail}
+                          alt=""
+                          className="aspect-video w-28 shrink-0 rounded-lg bg-black object-cover"
+                        />
+                        <span className="min-w-0 flex-1">
+                          <span className="block truncate text-sm font-medium">{episode.title || `Episódio ${index + 1}`}</span>
+                          <span className={`mt-1 block text-xs ${isCurrentEpisode ? 'text-sky-300' : 'text-slate-400'}`}>
+                            {isCurrentEpisode ? 'REPRODUZINDO' : `Episódio ${index + 1}`}
+                          </span>
+                        </span>
+                      </button>
+                    );
+                  })}
+                  {!selectedEpisodeSeason && (
+                    <p className="py-8 text-center text-sm text-slate-400">Nenhum episódio disponível.</p>
+                  )}
+                </div>
+              </section>
+            </div>
+          )}
+        </>
+      )}
+
       <button
-        onClick={onClose}
+        onClick={handleClose}
         aria-label="Voltar"
         title="Voltar"
         onFocus={revealControls}
@@ -1004,7 +1896,9 @@ export const VideoPlayer: React.FC<VideoPlayerProps> = ({
                 ? 'border-blue-300 bg-blue-600'
                 : video.ageRating === '12'
                   ? 'border-yellow-300 bg-yellow-600'
-                  : 'border-green-300 bg-green-700'
+                  : video.ageRating === '14'
+                    ? 'border-orange-300 bg-orange-600'
+                    : 'border-green-300 bg-green-700'
             }`}
           >
             Classificação indicativa: <span className="font-bold">{video.ageRating}</span>

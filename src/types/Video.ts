@@ -13,6 +13,9 @@ export interface Video {
   description: string;
   videoUrl: string;
   youtubeId?: string;
+  youtubePlayerLanguage?: string;
+  youtubePlaylistId?: string;
+  youtubePlaylistIndex?: number;
   vimeoId?: string;
   externalThumbnail: string;
   contentType?: 'movie' | 'episode';

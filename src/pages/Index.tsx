@@ -1,5 +1,5 @@
-import { useState } from 'react';
-import { ChevronDown } from 'lucide-react';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { ChevronDown, Gamepad2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import {
   Dialog,
@@ -11,7 +11,7 @@ import {
 import { Header } from '@/components/Header';
 import { FeaturedBanner } from '@/components/FeaturedBanner';
 import { CategoryCarousel } from '@/components/CategoryCarousel';
-import { VideoPlayer } from '@/components/VideoPlayer';
+import { VideoPlayer, preloadYouTubeIframeApi } from '@/components/VideoPlayer';
 import { SearchPage } from '@/components/SearchPage';
 import { FavoritesPage } from '@/components/FavoritesPage';
 import { ThemeProvider } from '@/hooks/useTheme';
@@ -20,6 +20,7 @@ import { Profile } from '@/types/Profile';
 import { Video } from '@/types/Video';
 import { Category } from '@/types/Category';
 import { updateImageContainerAspectRatio } from '@/lib/utils';
+import { RufflePlayer } from '@/components/RufflePlayer';
 
 const TURMA_DA_MONICA_CATEGORY_ID = 'Turma da Mônica';
 const TURMA_DA_MONICA_MOVIE_TITLE = 'Turma da Mônica: Uma Aventura no Tempo';
@@ -27,16 +28,302 @@ const CARTOON_NETWORK_COLLECTION_ID = 'Séries do Cartoon Network';
 const NICKELODEON_COLLECTION_ID = 'Séries da Nickelodeon';
 const NICKELODEON_COLLECTION_COVER = 'https://drive.google.com/thumbnail?id=1vXK48c339c4evfZjVvDhbP81rolomkv9&sz=w1600';
 const GLITCH_COLLECTION_COVER = 'https://drive.google.com/thumbnail?id=1-BVWPI1vYTRXt_KnvtdsS56k08ZzwBvS&sz=w1600';
+const GUMBALL_CHRONICLES_CATEGORY_ID = 'As Crônicas de Gumball';
+const GUMBALL_CHRONICLES_SEASON_1_ID = `${GUMBALL_CHRONICLES_CATEGORY_ID} - Temporada 1`;
+const GUMBALL_CHRONICLES_CATALOG_COVER = 'https://drive.google.com/thumbnail?id=1zGyX-fPtZenYS3hdOcQmuMl3sRIYWlIX&sz=w1600';
+const GUMBALL_CHRONICLES_HERO_COVER = 'https://drive.google.com/thumbnail?id=1aBRNB3GI5X4d7fF2iFnXKxiYQe0K14PJ&sz=w1600';
+const HIDDEN_CATALOG_CATEGORY_IDS = new Set([GUMBALL_CHRONICLES_CATEGORY_ID]);
+const isCatalogVideoVisible = (video: Video) =>
+  !HIDDEN_CATALOG_CATEGORY_IDS.has(video.categoryId ?? '');
 const CARTOON_NETWORK_SERIES = [
   { id: 'O Incrível Mundo de Gumball', name: 'O Incrível Mundo de Gumball' },
   { id: 'O Mundo Maravilhosamente Estranho de Gumball', name: 'O Mundo Maravilhosamente Estranho de Gumball' },
+  { id: GUMBALL_CHRONICLES_CATEGORY_ID, name: GUMBALL_CHRONICLES_CATEGORY_ID },
+  { id: 'O Anuário de Darwin', name: 'O Anuário de Darwin' },
   { id: 'Oswaldo', name: 'Oswaldo' },
+] as const;
+const DARWIN_YEARBOOK_CATEGORY_ID = 'O Anuário de Darwin';
+const DARWIN_YEARBOOK_SEASON_1_ID = `${DARWIN_YEARBOOK_CATEGORY_ID} - Temporada 1`;
+const DARWIN_YEARBOOK_EPISODES = [
+  ['DNQneToyXWg', 'Anuário de Darwin: João Banana', '11:36'],
+  ['hYIiksIUASQ', 'Anuário de Darwin: Clayton', '11:42'],
+  ['OVogJUTXCsc', 'Anuário de Darwin: Carrie', '11:41'],
+  ['Dd8KniA524s', 'Anuário de Darwin: Alan', '11:41'],
+  ['mkRRmVSGHSA', 'Anuário de Darwin: Sarah', '11:39'],
+  ['FC7kjoY0DF0', 'Anuário de Darwin: Professores', '11:39'],
 ] as const;
 const ZICA_CATEGORY_ID = 'Zica e os Camaleões';
 const ZICA_SEASON_1_ID = `${ZICA_CATEGORY_ID} - Temporada 1`;
 const ZICA_SEASON_2_ID = `${ZICA_CATEGORY_ID} - Temporada 2`;
 const STRANGE_GUMBALL_CATEGORY_ID = 'O Mundo Maravilhosamente Estranho de Gumball';
 const STRANGE_GUMBALL_SEASON_1_ID = `${STRANGE_GUMBALL_CATEGORY_ID} - Temporada 1`;
+const STRANGE_GUMBALL_SEASON_2_ID = `${STRANGE_GUMBALL_CATEGORY_ID} - Temporada 2`;
+const STRANGE_GUMBALL_SEASON_1_EPISODES = [
+  [1, 'O Hambúrguer', 'https://pomf2.lain.la/f/bpf70072.mp4'],
+  [2, 'A Assistente', 'https://pomf2.lain.la/f/9km2clp4.mp4'],
+  [3, 'A Distância', 'https://pomf2.lain.la/f/kd2vm9wr.mp4'],
+  [4, 'A Coisa', 'https://pomf2.lain.la/f/sochfpx8.mp4'],
+  [5, 'As Bundas', 'https://pomf2.lain.la/f/e478ym5l.mp4'],
+  [6, 'O Tráfego', 'https://pomf2.lain.la/f/06i9ry5h.mp4'],
+  [7, 'O Astrológico', 'https://pomf2.lain.la/f/jobriemo.mp4'],
+  [8, 'O Líder de Torcida', 'https://pomf2.lain.la/f/iuclpzpi.mp4'],
+  [9, 'A Chata', 'https://pomf2.lain.la/f/7cqan3fi.mp4'],
+  [10, 'A Professora', 'https://pomf2.lain.la/f/5yxaeewp.mp4'],
+  [11, 'O Aplicativo', 'https://pomf2.lain.la/f/xbtrt728.mp4'],
+  [12, 'O Convite', 'https://pomf2.lain.la/f/3ssnhkf3.mp4'],
+  [13, 'A Carta', 'https://pomf2.lain.la/f/vq33fal4.mp4'],
+  [14, 'A Tripa', 'https://pomf2.lain.la/f/1iekg54z.mp4'],
+  [15, 'A Ruga', 'https://pomf2.lain.la/f/cdwovnz3.mp4'],
+  [16, 'O Gourmet', 'https://pomf2.lain.la/f/0a2q4lmr.mp4'],
+  [17, 'A Piscina', 'https://pomf2.lain.la/f/8yaa5aq9.mp4'],
+  [18, 'O Retrato', 'https://pomf2.lain.la/f/s2iiggd3.mp4'],
+  [19, 'A Escalada', 'https://pomf2.lain.la/f/453421i7.mp4'],
+  [20, 'O Amadain', 'https://pomf2.lain.la/f/q74rhxqx.mp4'],
+] as const;
+const STRANGE_GUMBALL_SEASON_2_EPISODES = [
+  ['01', 'https://pomf2.lain.la/f/45iq5x0f.mp4'],
+  ['02', 'https://pomf2.lain.la/f/k22r95lj.mp4'],
+  ['03', 'https://pomf2.lain.la/f/ee4p3io6.mp4'],
+  ['04', 'https://pomf2.lain.la/f/lxvhw8xv.mp4'],
+  ['05', 'https://pomf2.lain.la/f/pap29dd3.mp4'],
+  ['06', 'https://pomf2.lain.la/f/odu1xry0.mp4'],
+  ['07', 'https://pomf2.lain.la/f/7rx9um2n.mp4'],
+  ['08', 'https://pomf2.lain.la/f/ej98q827.mp4'],
+  ['09', 'https://pomf2.lain.la/f/i9bmfkne.mp4'],
+  ['10', 'https://pomf2.lain.la/f/9htr0tev.mp4'],
+] as const;
+const DIGITAL_CIRCUS_SIDESHOW_CATEGORY_ID = 'Digital Circus: Sideshow';
+const DIGITAL_CIRCUS_SIDESHOW_SEASON_1_ID = `${DIGITAL_CIRCUS_SIDESHOW_CATEGORY_ID} - Temporada 1`;
+const MUNDO_TORAJO_CATEGORY_ID = 'Mundo Torajo';
+const MUNDO_TORAJO_SEASON_3_ID = `${MUNDO_TORAJO_CATEGORY_ID} - Temporada 3`;
+const MUNDO_TORAJO_SEASON_4_ID = `${MUNDO_TORAJO_CATEGORY_ID} - Temporada 4`;
+const OSWALDO_SEASON_2_ID = 'Oswaldo - Temporada 2';
+const OSWALDO_SEASON_2_EPISODES = [
+  ['rboOXlabR84', 'Contatos Imediatos de Checheiro Grau', 'youtube'],
+  ['XTDScECeiYc', 'Diários de Bicicleta', 'youtube'],
+  ['qmgZlSG93_8', 'Clube do Café da Manhã', 'youtube'],
+  ['kzWY2g2U6rM', 'Sinédoque Oswaldo', 'youtube'],
+  ['Lpn06sO1AR4', 'Stego & Sauro - Dois Tiras de Quinta', 'youtube'],
+  ['DygCnbOcZu0', 'No Hay Banda', 'youtube'],
+  ['CD6QSAhKJfo', 'Oswaldinho da Publiça', 'youtube'],
+  ['415622001', 'Oswaldo is the New Black', 'vimeo'],
+  ['1pUKIZB0F6U', 'Oswaldonet', 'youtube'],
+  ['diHVthlvWr8', 'Largados e Parados', 'youtube'],
+  ['ZJ950dbFpbM', 'Por um Fio', 'youtube'],
+  ['Wc1ujvyMCxo', 'Trabalhópolis', 'youtube'],
+  ['M8lZhQmQ0lg', 'Georigins: Geovan Begins', 'youtube'],
+] as const;
+const OSWALDO_SEASON_3_ID = 'Oswaldo - Temporada 3';
+const OSWALDO_SEASON_3_EPISODES = [
+  ['ut2n8q3Vci4', 'Rocamboles Vorazes', '11:33'],
+  ['j6pyJGgJWcM', 'Ele Não Está Tão Au-Fim de Você', '11:32'],
+  ['Anu0h2kvzzY', 'O Mágico de Ozwaldo', '11:34'],
+  ['42XeXOYDgjE', 'Minas Para Sempre', '11:35'],
+  ['SwJ5sjhWkHQ', 'Chez Joubert', '11:40'],
+  ['G1_LyqzfiAA', 'A Forma da Lagoa', '11:51'],
+  ['cQf4sDIg84Y', 'Eleições', '10:33'],
+  ['2iy0nQXJeS0', 'Meu Amigo Janjão', '11:51'],
+  ['EEgvH7ddWYo', 'Essa Parada É Muito Louca', '11:51'],
+  ['bQhJe5roJD4', 'Oswaldo de 5 às 5:15', '11:51'],
+  ['6hSFWInGvfs', 'O Segredo do Seu Ramiro', '11:03'],
+  ['q2JqEarol3U', 'Final Fila', '11:51'],
+  ['BBpVgLv9vCg', 'Usuário SM_1942', '11:51'],
+] as const;
+const OSWALDO_SEASON_4_ID = 'Oswaldo - Temporada 4';
+const OSWALDO_SEASON_4_EPISODES = [
+  ['Ln0UHPlcSuI', 'O Sussuro', '11:42'],
+  ['HY9Fk9XSRsg', 'VanGeo O Obscuro', '11:41'],
+  ['xyG2z0s9RNc', 'Meta-Metamorfose', '11:42'],
+  ['aB8zq6vJM3I', 'Morte e Vida de Carlos Peixoto', '11:41'],
+  ['YBYpkojgOSk', 'Meu Querido Oswaldo', '11:41'],
+  ['pnUTDgc4lKU', 'O Divórcio', '11:41'],
+  ['6muvEnBDslo', 'Aceite De Milano', '11:51'],
+  ['nsozfyG9kvE', 'A Guerra Dos Coquinhos', '11:51'],
+  ['wokOexW_7WI', 'Gangue Dos Véio', '11:51'],
+  ['ToSb9r4uC1U', 'A Navinha do Vanderson', '11:51'],
+  ['bFnsCuEWa9o', 'Anti-Leia', '11:51'],
+  ['jpY5nda7zeo', 'Vovoswa', '11:50'],
+  ['ZX_59HBT_ls', 'Pais e Filhos', '11:51'],
+] as const;
+const MURDER_DRONES_CATEGORY_ID = 'Murder Drones';
+const MURDER_DRONES_SEASON_1_ID = `${MURDER_DRONES_CATEGORY_ID} - Temporada 1`;
+const MURDER_DRONES_SEASON_1_EPISODES = [
+  ['bzf0d9bl5ek', 'Episódio 1: Completo dublado', '26:48'],
+  ['riWCjshIo_A', 'Episódio 2: Completo dublado', '17:16'],
+  ['oNWcwSzSJzE', 'Episódio 3: Completo dublado', '18:50'],
+  ['yhSkd0Vz58Y', 'Episódio 4: Febre da Cabana', '21:02'],
+  ['WOCa2wM6GdI', 'Episódio 5: Lar', '19:41'],
+  ['G33a4HpRGs4', 'Episódio 6: Fim da Linha', '20:59'],
+  ['J_wd1nZlKbw', 'Episódio 7: Destruição em Massa', '25:27'],
+  ['YBRP46-eeQs', 'Episódio 8: Fim Absoluto', '20:22'],
+] as const;
+const UNDER_CHIBI_CATEGORY_ID = 'Under Chibi';
+const UNDER_CHIBI_SEASON_1_ID = `${UNDER_CHIBI_CATEGORY_ID} - Temporada 1`;
+const UNDER_CHIBI_SEASON_1_EPISODES = [
+  ['JUZkwpeyGhw', 'Under Chibi - Episódio 1', '1:10'],
+  ['xlGu-drrHZU', 'Under Chibi - Episódio 2', '1:18'],
+] as const;
+const UNDER_UNDERGROUNDS_CATEGORY_ID = 'Os Under Undergrounds';
+const UNDER_UNDERGROUNDS_SEASON_1_ID = `${UNDER_UNDERGROUNDS_CATEGORY_ID} - Temporada 1`;
+const UNDER_UNDERGROUNDS_SEASON_1_EPISODES = [
+  ['iU5yToBZvjU', 'Os Under Undergrounds - Episódio 1'],
+  ['rnKTgaxkOOM', 'Diferentes, mas Parecidos'],
+  ['SSmvE3C2XnQ', 'O Besouro Rolante'],
+  ['I1AGiewpg7c', 'Rock na Escola'],
+  ['AH7epsfpCk0', 'No Limite do Mundo'],
+  ['n_aa4xcTrvU', 'Trauma de Bob'],
+  ['s82i6KlWcRQ', 'O Casal Mais Freak da Escola'],
+  ['LnYRovZfo9s', 'A Agência'],
+  ['XvZ0-2gwBx8', 'James'],
+  ['UNrpJTa-LHU', 'Meninas e Meninos'],
+  ['L6pyfYwcmDo', 'Nem Tudo é o que Parece'],
+  ['XmP67hy5dwM', 'Heitor Sozinho'],
+  ['vqtrwUYbC4s', 'Reverberação'],
+  ['Xht27iG2pE4', 'O Perigo Mora ao Lado'],
+  ['FjAM1pD5G5w', 'Todos por Um'],
+  ['PDFOg-Rt-mQ', 'Tal Pai, Tal Lud'],
+  ['OYsRgUzbJ_g', 'Ele é o Escolhido'],
+  ['jB-9Nx0_x7c', 'Trapaça'],
+  ['T4DSsm8eLzQ', 'A Vida é uma Peça'],
+  ['dMecHRPvgWQ', 'Uma Única Chance'],
+  ['8a6Jd9El6y0', 'O Cavaleiro James'],
+  ['Ct4MVa2igcY', 'Câmera... Ação!'],
+  ['Kk0Ope2o0W4', 'A Grande Final'],
+  ['7XA8RK006Ok', 'O Retorno de Ozzy'],
+  ['9pEUnT5ier4', 'A Grande Noite'],
+  ['x_g10loD92c', 'Hora de Ir'],
+] as const;
+const TURMA_BATATINHA_CATEGORY_ID = 'Turma da Batatinha';
+const TURMA_BATATINHA_SEASON_1_ID = `${TURMA_BATATINHA_CATEGORY_ID} - Temporada 1`;
+const TURMA_BATATINHA_SEASON_2_ID = `${TURMA_BATATINHA_CATEGORY_ID} - Temporada 2`;
+const TURMA_BATATINHA_SEASON_3_ID = `${TURMA_BATATINHA_CATEGORY_ID} - Temporada 3`;
+const TURMA_BATATINHA_SEASONS = [
+  {
+    id: TURMA_BATATINHA_SEASON_1_ID,
+    episodes: [
+      ['YnYPjdqqnsc', 'Sequestrei 3 YouTubers para dominar o mundo.'],
+      ['gMHiGkqAab4', 'Meu primeiro dia tentando dominar o mundo'],
+      ['kTl7NnAnI8w', 'Revelando o passado da Turma da Batatinha'],
+      ['T3UKdijcaMk', 'Meus amigos estão namorando?'],
+      ['wC6O9TfNZVg', 'Amigo secreto da Turma da Batatinha no Natal de 2024!'],
+      ['-7k5cDuiPpk', 'Entramos no mundo de Round 6!'],
+      ['4MCzas4ZHkg', 'Lendo comentários estranhos da Turma da Batatinha'],
+      ['RCvVpNtWGAo', 'Nossos fãs são fanáticos por nós!'],
+      ['Aloj35XblWw', 'Prendi meus amigos numa ilha deserta por 24 horas!'],
+      ['YrNVXZxA7to', 'Nosso primeiro dia de aula!'],
+      ['ZO9dtK5hgX4', 'Ficamos presos na solitária por 24 horas!'],
+      ['ERR_eCdZalY', 'Trocamos de personalidade!'],
+      ['iX8afRXz2Cw', 'Batatinha e Yuyu viraram rivais!'],
+      ['IZRmLdOaZm8', 'A Turma da Batatinha trocou de corpos!'],
+      ['5zm6PA5rmZg', 'A Batatinha pequena expulsou alguém da turma?!'],
+      ['JoFJl0gE1XA', 'Essas são as FANARTS da TURMA da BATATINHA?'],
+      ['Mi6WdIS2KoI', 'Quem é o mais inteligente do grupo da Batatinha?'],
+      ['Ss6cyw2s5WM', 'Há um traidor na Turma da Batatinha!'],
+      ['V75apEfTWP0', 'Batatinha não é mais líder da turma!'],
+      ['LUvJK-A-c8Y', 'Tentando deixar Yuyu feliz! | Turma da Batatinha!'],
+      ['xplvROaKQuA', 'Kode virou líder da Turma da Batatinha por 1 dia!'],
+      ['Kc9FFKDahZg', 'Este YouTuber foi levado pela Turma da Batatinha! ft. Torajo'],
+      ['L8Iwe67GsVM', 'A Batatinha tentou quebrar os RECORDES MUNDIAIS!'],
+      ['aSFnMO5Yp0A', 'A Turma da Batatinha cometeu um crime!'],
+      ['Uvw_fdrDE8o', 'O episódio mais assustador da Turma da Batatinha!'],
+      ['eAS8qXp4mbM', 'Batatinha está namorando alguém do grupo?'],
+      ['Vxvb7_xbrBA', 'Kode é o vilão da Turma da Batatinha?'],
+      ['roDNErzIkAs', 'A Turma da Batatinha invadiu o mundo da Yuyu?!'],
+      ['Z2_Ln0f17QU', 'Sunny está escondendo um segredo da turma?'],
+      ['w4IDf0VUJHA', 'Fiquei preso com um menino que me odeia por 24 horas!'],
+    ] as const,
+  },
+  {
+    id: TURMA_BATATINHA_SEASON_2_ID,
+    episodes: [
+      ['slWyVEXk1Fc', 'O novo visual da Turma da Batatinha!'],
+      ['sYpx1kEnFCs', 'Odiaram nosso novo visual?'],
+      ['ysqRFjmRQNE', 'Fiz uma aposta com meus amigos e me arrependi'],
+      ['mOFTldFDsOE', 'Eles se aproximaram depois de...'],
+      ['MrR10AJ49Jc', 'Expondo os segredos da Turma da Batatinha!'],
+      ['eWLpCHFupcw', 'O acampamento da Turma da Batatinha!'],
+      ['tq0n8e2gwbE', 'A Turma da Batatinha quase acabou por causa deste botão...'],
+      ['LIZv7_ugySE', 'Verdade ou desafio da Turma da Batatinha'],
+      ['5fqWtb4sD5c', 'Quem é mais provável de se assumir primeiro?!'],
+      ['neDDcn9tZec', 'Batatinha gosta de alguém do grupo?'],
+      ['4uGziN-9_bU', 'Como nossos inscritos nos veem?'],
+      ['QIkSRyqDNBA', 'A Batatinha sumiu!'],
+      ['U7Wi4Ft_zMQ', 'Eles ficaram sozinhos e...'],
+      ['vrUHSquCyXk', 'Nosso aniversário… mas ela chegou'],
+    ] as const,
+  },
+  {
+    id: TURMA_BATATINHA_SEASON_3_ID,
+    episodes: [
+      ['O0IBu2XotyU', 'O que aconteceu com a Doci?'],
+      ['v16omXoYVyQ', 'A maior decisão do canal!'],
+      ['QpqlSlJX4so', 'Rimas como as minhas - Turma da Batatinha ft. Mussa'],
+      ['kVUK2COFvxI', 'Você fez isso com a turma?'],
+      ['AMwhVs41qcM', 'Reunião de emergência!!!'],
+      ['pnd4pJfXp74', 'Como isso aconteceu?'],
+      ['hShmY83vpzs', 'O pior dia da vida do meu amigo.'],
+      ['MCIS2jsuD0g', 'Tem alguém no grupo…'],
+      ['bf3dHhmQdHg', 'O fantasma chegou!'],
+      ['0T2QfDGjzk8', 'A Névoa CONHECE a Doci?'],
+      ['F6G6P0Do0PY', 'Revelamos O SEGREDO da NÉVOA'],
+      ['jwXglS-dgF0', 'O LUGAR SECRETO da SUNNY'],
+      ['yF20Gn_1GoI', 'Enviaram uma CAIXA MISTERIOSA pra Turma'],
+      ['rur9_8qhajI', 'A Sunny ERROU'],
+      ['N8hj5jquSbM', 'O Yuyu NÃO SABIA...'],
+      ['li1BTGnwbPc', 'ENCONTRAMOS OUTRA BATATINHA'],
+      ['W1WqJz0-eOI', 'A TURMA DA BATATINHA BATEU 1 MILHÃO DE INSCRITOS'],
+      ['rmBogfOUPcE', 'A DOCI VAI VOLTAR?'],
+    ] as const,
+  },
+] as const;
+const MUNDO_TORAJO_SEASON_3_EPISODES = [
+  ['E_lNkb0DwiU', 'Torajo + Morajo + Azedo + Pessy + Linn + Zulmi = a..........'],
+  ['2zt1aWs2cZc', 'JULGANDO TODOS OS MEUS AMIGOS EM SEGREDO...'],
+  ['e8AMOGG397g', 'Nós...... TROCAMOS DE CORPO ???'],
+  ['stXK-eyNtV4', 'JULGANDO DESENHOS DA MINHA INFÂNCIA...'],
+  ['6viYaVpFYtY', 'O Abel...... SE TORNOU VILÃO !!!'],
+  ['GQol2NVJIVQ', 'MENINAS VESTINDO OS MENINOS POR 24 HORAS...'],
+  ['teD5sKxdCSY', 'Porque o Jay é... BRANCO ???'],
+  ['HXQI_JRm4YI', 'OS SECUNDÁRIOS INVADIRAM O CANAL ...'],
+  ['WDUy9AHCXJU', 'E se Desenhos Animados se Tornassem... FRUTAS ???'],
+  ['Q5ztiL3dcb4', 'NÓS ENTRAMOS NO MUNDO DA TURMA DA MÔNICAAAAAA !!!'],
+  ['SD4fbGIJHFQ', 'Será que Meus Amigos Estão............ ?'],
+  ['A62aOZmTyqs', 'Viajamos no Tempo e VOLTAMOS ao Passado...'],
+  ['McUApxAtHEs', 'Jay + Pessy = a ......................'],
+  ['S71bnKN4gFE', 'Meninas Vestindo os Meninos com Roupas.......... RIDÍCULAS'],
+  ['CokNg6MtnNM', 'Alguém Roubou o Meu Amigo... Eu vou Descobrir'],
+  ['EG9oXNy1QN8', 'FINALMENTE REVELAMOS AS.........'],
+  ['jlUjaFi6eSY', 'Verdade ou Desafio destruiu a nossa amizade…'],
+  ['FMaybPf-O3Q', 'O MELHOR HALLOWEEN DAS NOSSAS VIDAS 👻'],
+  ['oCg4NijnYJI', 'Provando as FAMOSAS comidas de Verade!'],
+  ['crto7j4C6Ts', '🟪 JAY vs TORAJO 🟩 - Quem é o melhor...?'],
+  ['tqwJAwJtco8', 'O Jay não gosta do Natal porque.........'],
+] as const;
+const MUNDO_TORAJO_SEASON_4_EPISODES = [
+  ['0Mts-P4yuyA', 'Sim, finalmente tivemos nosso primeiro vídeo de... PRAIA 🏝️'],
+  ['-Z9ewLhb5CA', 'No último dia de férias descobrimos que......... 💫'],
+  ['0-au_Thp7TQ', 'Quem é mais provável de... SE CASAR ?'],
+  ['fWNWIMF4vEg', 'A Margo é Filha da.........?'],
+  ['jIrmvPWLBXk', '3 Bilionárias Lutam pra Envergonhar os Meninos 😎'],
+  ['2v1DFxbBLGc', 'Seja Bem Vindo: o Terceiro Irmão Maçã...'],
+  ['bgPi_BHOvhg', '🍉Conhecendo melhor o grande MUNDO DE FRUTAS!!!! 🍏'],
+  ['MJ3BjUo10tM', 'Investigando Meus Amigos com DETECTOR DE MENTIRAS 🚨'],
+  ['wDe4g28vog8', '💥 FIZEMOS TODAS AS IDEIAS QUE O TORAJO NUNCA DEIXOU 💥'],
+  ['LF1U8TZUSx4', '💀 VOLTAMOS AO PRIME DO MUNDO TORAJO 💀'],
+  ['wOGOAjjC31g', '💥ACABOU, O VENCEDOR DA BRIGA FOI OS...'],
+  ['QdtX5nIbkDw', 'SIM, VISITAMOS MEMÓRIAS DO PASSADO DE NOVO 🚨'],
+  ['HHLf8uJ8mjs', 'Seja Bem Vindo: o Torajo do Futuro...'],
+  ['tHimmTQcbYA', 'A MARGO NA VERDADE É……'],
+  ['l_FK0ewYMf8', 'A FESTA DO PIJAMA das GAROTAS (e o Morajo)'],
+  ['2QVTdOuZOjU', 'O Torajo tá estranho na festa do Pijama...'],
+  ['fXLCK9kCfqc', 'Eu roubei o corpo do Torajo e ninguém pode saber...'],
+  ['2l_eS_nGQUk', 'A gente passou dos limites no Verdade ou Desafio...'],
+  ['hYQ2WsSaNGs', 'A Zulmi chamou o Abel pra.... OXI???'],
+  ['affsGgXmgbI', 'O Linn está m0rto......................'],
+  ['WOWUQIPTTV4', 'Eles estão presos..........'],
+  ['AVqyHXWL2xU', 'Sim, nós cozinhamos de novo 🤪🔥'],
+  ['pbeN0SIAhQE', '💥 CRIAMOS O RPG DO MUNDO TORAJO 💥'],
+] as const;
 const ZICA_SEASON_2_EPISODES = [
   ['Fim de Férias', 'Episódio 14 - Fim de Férias.mp4'],
   ['Novas na Banda', 'Episódio 15 - Novas na Banda.mp4'],
@@ -67,6 +354,94 @@ const ZICA_SEASON_1_EPISODES = [
   ['Contatos Imediatos', 'EP 13 - Contatos Imediatos.mp4'],
 ] as const;
 const GUMBALL_SEASON_5_ID = 'O Incrível Mundo de Gumball - Temporada 5';
+const GUMBALL_SEASON_6_ID = 'O Incrível Mundo de Gumball - Temporada 6';
+const GUMBALL_SEASON_6_EPISODES = [
+  ['01', 'https://pomf2.lain.la/f/kol5wo9u.mp4', 'A Rival'],
+  ['02', 'https://pomf2.lain.la/f/fwdtmjzh.mp4', 'A Moça'],
+  ['03', 'https://pomf2.lain.la/f/0fcc1b5z.mp4', 'O Trouxa'],
+  ['04', 'https://files.catbox.moe/xbkoma.mp4', 'Os Vegetais'],
+  ['05', 'https://files.catbox.moe/4z0xje.mp4', 'O Único'],
+  ['06', 'https://pomf2.lain.la/f/a14xckyz.mp4', 'O Pai'],
+  ['07', 'https://pomf2.lain.la/f/ru4klk8a.mp4', 'A Esquisitice'],
+  ['08', 'https://pomf2.lain.la/f/7h2x8e2b.mp4', 'A Jaula'],
+  ['09', 'https://pomf2.lain.la/f/mjfymqvj.mp4', 'A Fé'],
+  ['10', 'https://pomf2.lain.la/f/55xeoy8n.mp4', 'O Candidato'],
+  ['11', 'https://pomf2.lain.la/f/x28eocf7.mp4', 'O Alguém'],
+  ['12', 'https://pomf2.lain.la/f/6wkqpcll.mp4', 'O Pacto'],
+  ['13', 'https://pomf2.lain.la/f/o7o51jp8.mp4', 'O Vizinho'],
+  ['14', 'https://pomf2.lain.la/f/kg7u23i4.mp4', 'Os Casais'],
+  ['15', 'https://files.catbox.moe/mgukl8.mp4', 'O Cérebro'],
+  ['16', 'https://files.catbox.moe/cquwrc.mp4', 'Os Pais'],
+  ['17', 'https://files.catbox.moe/iwxolx.mp4', 'O Fundador'],
+  ['18', 'https://files.catbox.moe/9qmbgo.mp4', 'A Educação'],
+  ['19', 'https://files.catbox.moe/a0q1do.mp4', 'A Inteligência'],
+  ['20', 'https://files.catbox.moe/nevnjt.mp4', 'A Poção'],
+  ['21', 'https://pomf2.lain.la/f/74cs0fac.mp4', 'Os Spinoffs'],
+  ['22', 'https://pomf2.lain.la/f/u6uo91mp.mp4', 'A Transformação'],
+  ['23', 'https://pomf2.lain.la/f/n2n36fdp.mp4', 'A Compreensão'],
+  ['24', 'https://pomf2.lain.la/f/hcr9w0x5.mp4', 'O Anúncio'],
+  ['25', 'https://pomf2.lain.la/f/935ex8ua.mp4', 'Os Zumbis'],
+  ['26', 'https://pomf2.lain.la/f/p35j0iqr.mp4', 'O Fedor'],
+  ['27', 'https://pomf2.lain.la/f/njj6tt4f.mp4', 'O Reconhecimento'],
+  ['28', 'https://pomf2.lain.la/f/4mfi4jec.mp4', 'O Formulário'],
+  ['29', 'https://pomf2.lain.la/f/bcqo2jry.mp4', 'O Drama'],
+  ['30', 'https://pomf2.lain.la/f/fl9pc3e2.mp4', 'A Parceira'],
+  ['31', 'https://pomf2.lain.la/f/ogloy45x.mp4', 'O Bem'],
+  ['32', 'https://pomf2.lain.la/f/mghc5ymg.mp4', 'O Mestre'],
+  ['33', 'https://pomf2.lain.la/f/smoqfte2.mp4', 'O Silêncio'],
+  ['34', 'https://pomf2.lain.la/f/dnik4ozm.mp4', 'O Futuro'],
+  ['35', 'https://pomf2.lain.la/f/i20oia84.mp4', 'O Desejo'],
+  ['36', 'https://pomf2.lain.la/f/5sgx6qyo.mp4', 'A Fábrica'],
+  ['37', 'https://pomf2.lain.la/f/r9i3rpz5.mp4', 'O Agente'],
+  ['38', 'https://pomf2.lain.la/f/q2p6l4av.mp4', 'A Rede'],
+  ['39', 'https://pomf2.lain.la/f/ypn9mjhv.mp4', 'A Furada'],
+  ['40', 'https://pomf2.lain.la/f/4pqrictc.mp4', 'O Coração'],
+  ['41', 'https://pomf2.lain.la/f/awbexhas.mp4', 'A Revolta'],
+  ['42', 'https://pomf2.lain.la/f/14bpf9b5.mp4', 'As Decisões'],
+  ['43', 'https://pomf2.lain.la/f/ul3q321q.mp4', 'O Melhor Amigo'],
+  ['44', 'https://pomf2.lain.la/f/vab6177s.mp4', 'A Inquisição'],
+] as const;
+const GUMBALL_SEASON_1_ID = 'O Incrível Mundo de Gumball - Temporada 1';
+const GUMBALL_SEASON_1_ROOT = 'https://file.garden/ax8WzQ1AyQYjYj_1/Teste%201';
+const GUMBALL_SEASON_1_ALT_ROOT = 'https://file.garden/ax60vmw8OaeNjbJ5/test%201';
+const GUMBALL_SEASON_1_EPISODES = [
+  ['O DVD', 'Gumball 01 - Lokendo RMZ.mp4'],
+  ['O Responsável', 'Gumball 02 - Lokendo RMZ.mp4'],
+  ['O Terceiro', 'Gumball 03 - Lokendo RMZ.mp4'],
+  ['A Dívida', 'Gumball 04 - Lokendo RMZ.mp4'],
+  ['O Fim', 'Gumball 05 - Lokendo RMZ.mp4', 'alt'],
+  ['O Vestido', 'Gumball 06.mp4', 'alt'],
+  ['A Busca', 'Gumball 07 - Lokendo RMZ.mp4', 'alt'],
+  ['A Colher', 'Gumball 08 - Lokendo RMZ.mp4'],
+  ['A Pressão', 'Gumball 09 - Lokendo RMZ.mp4'],
+  ['O Desenho', 'Gumball 10 - Lokendo RMZ.mp4'],
+  ['O Preguiçoso', 'Gumball 11 - Lokendo RMZ.mp4', 'alt'],
+  ['O Fantasma', 'Gumball 12 - Lokendo RMZ.mp4'],
+  ['O Mistério', 'Gumball 13 - Lokendo RMZ.mp4'],
+  ['A Partida', 'Gumball 14 - Lokendo RMZ.mp4'],
+  ['O Karateca', 'Gumball 15 - Lokendo RMZ.mp4'],
+  ['O Beijo', 'Gumball 16 - Lokendo RMZ.mp4'],
+  ['A Festa', 'Gumball 17 - Lokendo RMZ.mp4'],
+  ['O Reembolso', 'Gumball 18 - Lokendo RMZ.mp4'],
+  ['O Robô', 'Gumball 19 O Robô - Ripado por Nilmax.mp4'],
+  ['O Piquenique', 'Gumball 20 O Piquinique - Ripado por Nilmax.mp4'],
+  ['Os Bobos', 'Gumball 21 Os Bobos - Ripado por Nilmax.mp4'],
+  ['O Segredo', 'Gumball 22 O Segredo - Ripado por Nilmax.mp4'],
+  ['A Meia', 'Gumball 23 A Meia - Ripado por Nilmax.mp4'],
+  ['O Gênio', 'Gumball 24 O Gênio - Ripado por Nilmax.mp4'],
+  ['O Fantasma 2', 'Gumball 25 O Fantasma 2 - Ripado por Nilmax.mp4'],
+  ['O Bigode', 'Gumball 26 O Bigode - Ripado por Nilmax.mp4'],
+  ['O Encontro', 'Gumball 27 O Encontro - Ripado por Nilmax.mp4'],
+  ['O Clube', 'Gumball 28 O Clube - Ripado por Nilmax.mp4'],
+  ['A Varinha Mágica', 'Gumball 29 A Varinha Mágica - Ripado por Nilmax.mp4'],
+  ['O Primata', 'Gumball 30 O Primata - Ripado por Nilmax.mp4'],
+  ['O Carro', 'Gumball 31 O Carro - Ripado por Nilmax.mp4'],
+  ['A Maldição', 'Gumball 32 A Maldição - Ripado por Nilmax.mp4'],
+  ['O Microondas', 'Gumball 33 O Microondas - Ripado por Nilmax.mp4'],
+  ['A Intrometida', 'Gumball 34 A Intrometida - Ripado por Nilmax.mp4'],
+  ['O Capacete', 'Gumball 35 O Capacete - Ripado por Nilmax.mp4'],
+  ['A Luta', 'Gumball 36 A Luta - Ripado por Nilmax.mp4'],
+] as const;
 const GUMBALL_SEASON_3_EPISODES = [
   ['A Fã', 'S03e02 - A Fã [1080P].mp4'],
   ['A Treinadora', 'S03e03 - A Treinadora [1080P].mp4'],
@@ -152,6 +527,121 @@ const GUMBALL_SEASON_5_EPISODES = [
   ['A Lista', 'tawog-pt2-5', 'S05e39 - A Lista [480P].mp4'],
   ['O Noticiário', 'tawog-pt2-5', 'S05e40 O Noticiário [1080P].mp4'],
 ] as const;
+
+const GUMBALL_SEASON_3_REPLACEMENT_URLS: Record<string, string> = {
+  '01': 'https://file.garden/ax60vmw8OaeNjbJ5/test/S03e01%20-%20As%20Crian%C3%A7as%20%5B1080P%5D.mp4',
+  '02': 'https://files.catbox.moe/f60sx2.mp4',
+  '03': 'https://files.catbox.moe/bpdp3h.mp4',
+  '04': 'https://files.catbox.moe/ef83mu.mp4',
+  '05': 'https://file.garden/ax60vmw8OaeNjbJ5/S03e05%20-%20O%20Filhote%20%5B720P%5D.mp4',
+  '06': 'https://file.garden/ax60vmw8OaeNjbJ5/S03e06%20A%20Receita%20%5B720P%5D.mp4',
+  '07': 'https://file.garden/ax60vmw8OaeNjbJ5/S03e07%20-%20O%20Nome%20%5B720P%5D.mp4',
+  '08': 'https://file.garden/ax60vmw8OaeNjbJ5/S03e08%20-%20Os%20Extras%20%5B720P%5D.mp4',
+  '09': 'https://file.garden/ax60vmw8OaeNjbJ5/S03e09%20-%20As%20Reclama%C3%A7%C3%B5es%20%5B720P%5D.mp4',
+  '10': 'https://file.garden/ax60vmw8OaeNjbJ5/S03e10%20-%20As%20F%C3%A9rias%20%5B720P%5D.mp4',
+  '11': 'https://file.garden/ax60vmw8OaeNjbJ5/S03e11%20-%20O%20Farsante%20%5B720P%5D.mp4',
+  '12': 'https://file.garden/ax60vmw8OaeNjbJ5/S03e12%20-%20O%20V%C3%A1cuo%20%5B720P%5D.mp4',
+  '13': 'https://file.garden/ax60vmw8OaeNjbJ5/S03e13%20-%20O%20Chefe%20%5B720P%5D.mp4',
+  '14': 'https://file.garden/ax60vmw8OaeNjbJ5/S03e14%20-%20O%20Golpe%20%5B1080P%5D.mp4',
+  '15': 'https://file.garden/ax60vmw8OaeNjbJ5/S03e15%20-%20A%20Lei%20%5B1080P%5D.mp4',
+  '16': 'https://file.garden/ax60vmw8OaeNjbJ5/S03e16%20-%20A%20Alergia%20%5B1080P%5D.mp4',
+  '17': 'https://file.garden/ax60vmw8OaeNjbJ5/S03e17%20-%20As%20M%C3%A3es%20%5B1080P%5D.mp4',
+  '18': 'https://file.garden/ax60vmw8OaeNjbJ5/S03e18%20-%20A%20Senha%20%5B1080P%5D.mp4',
+  '19': 'https://file.garden/ax60vmw8OaeNjbJ5/S03e19%20-%20Os%20Procrastinadores%20%5B1080P%5D.mp4',
+  '20': 'https://file.garden/ax60vmw8OaeNjbJ5/test/S03e20%20-%20A%20Casca%20%5B1080P%5D.mp4',
+  '21': 'https://files.catbox.moe/lor75u.mp4',
+  '22': 'https://file.garden/ax60vmw8OaeNjbJ5/test/S03e22%20-%20Os%20Manos%20%5B1080P%5D.mp4',
+  '23': 'https://files.catbox.moe/b15p71.mp4',
+  '24': 'https://file.garden/ax60vmw8OaeNjbJ5/test/S03e24%20-%20Homem%20%5B720P%5D.mp4',
+  '25': 'https://files.catbox.moe/2d9lig.mp4',
+  '26': 'https://file.garden/ax60vmw8OaeNjbJ5/test/S03e26%20-%20A%20Mentira%20%5B720P%5D.mp4',
+  '27': 'https://file.garden/ax60vmw8OaeNjbJ5/test/S03e27%20-%20A%20Borboleta%20%5B720P%5D.mp4',
+  '28': 'https://file.garden/ax60vmw8OaeNjbJ5/test/S03e28%20-%20A%20Questao%20%5B720P%5D.mp4',
+  '29': 'https://file.garden/ax60vmw8OaeNjbJ5/test/S03e29%20-%20O%20Santo%20%5B720P%5D.mp4',
+  '30': 'https://file.garden/ax60vmw8OaeNjbJ5/test/S03e30%20-%20O%20Amigo%20%5B720P%5D.mp4',
+  '31': 'https://file.garden/ax60vmw8OaeNjbJ5/test/S03e31%20-%20O%20Or%C3%A1culo%20%5B1080P%5D.mp4',
+  '32': 'https://file.garden/ax60vmw8OaeNjbJ5/test/S03e32%20-%20A%20Seguran%C3%A7a%20%5B720P%5D.mp4',
+  '34': 'https://files.catbox.moe/z6odni.mp4',
+  '35': 'https://files.catbox.moe/r6yrsl.mp4',
+  '36': 'https://file.garden/awNL5H4FWkXiokdI/S03e36%20-%20O%20Ningu%C3%A9m%20%5B720P%5D%20%281%29%20%281%29%20%281%29%20%281%29.mp4',
+  '37': 'https://files.catbox.moe/9fnnv2.mp4',
+  '38': 'https://files.catbox.moe/zdcofo.mp4',
+  '39': 'https://files.catbox.moe/pk0h3d.mp4',
+  '40': 'https://files.catbox.moe/4lhofz.mp4',
+};
+
+const GUMBALL_SEASON_4_REPLACEMENT_URLS: Record<string, string> = {
+  '14': 'https://file.garden/ax60vmw8OaeNjbJ5/S04e14%20-%20O%20Rom%C3%A2ntico%20%5B720P%5D.mp4',
+  '15': 'https://file.garden/ax60vmw8OaeNjbJ5/S04e15%20-%20Os%20V%C3%ADdeos%20%5B720P%5D.mp4',
+  '16': 'https://file.garden/ax60vmw8OaeNjbJ5/S04e16%20-%20O%20Aprendiz%20%5B480P%5D.mp4',
+  '17': 'https://file.garden/ax60vmw8OaeNjbJ5/S04e17%20-%20O%20Abra%C3%A7o%20%5B480P%5D.mp4',
+  '18': 'https://file.garden/ax60vmw8OaeNjbJ5/S04e18%20-%20A%20Malvada%20%5B480P%5D.mp4',
+  '19': 'https://file.garden/ax60vmw8OaeNjbJ5/S04e19%20-%20O%20Traidor%20%5B480P%5D.mp4',
+  '20': 'https://file.garden/ax60vmw8OaeNjbJ5/S04e20%20-%20As%20Origens%20%5B1080P%5D.mp4',
+  '21': 'https://file.garden/ax60vmw8OaeNjbJ5/S04e21%20-%20As%20Origens%20Parte%202%20%5B720P%5D_1.mp4',
+  '22': 'https://file.garden/ax60vmw8OaeNjbJ5/S04e22%20-%20A%20Namorada%20%5B1080P%5D.mp4',
+  '23': 'https://files.catbox.moe/rjj1ij.mp4',
+  '24': 'https://file.garden/ax60vmw8OaeNjbJ5/S04e24%20-%20O%20Sinal%20%5B1080P%5D_1.mp4',
+  '25': 'https://files.catbox.moe/zu3xf3.mp4',
+  '26': 'https://file.garden/ax60vmw8OaeNjbJ5/S04e26%20-%20O%20Amor%20%5B1080P%5D.mp4',
+  '27': 'https://files.catbox.moe/lueb05.mp4',
+  '28': 'https://files.catbox.moe/70hhxz.mp4',
+  '29': 'https://files.catbox.moe/qzbfje.mp4',
+  '30': 'https://files.catbox.moe/giaa4w.mp4',
+  '31': 'https://files.catbox.moe/xlck3f.mp4',
+  '32': 'https://files.catbox.moe/x29x9o.mp4',
+  '33': 'https://files.catbox.moe/pmyrkw.mp4',
+  '34': 'https://files.catbox.moe/wzsplo.mp4',
+  '35': 'https://files.catbox.moe/uis3ic.mp4',
+  '36': 'https://pomf2.lain.la/f/7rff8mqj.mp4',
+  '38': 'https://files.catbox.moe/2d6yfj.mp4',
+  '39': 'https://pomf2.lain.la/f/4s1nnp10.mp4',
+  '40': 'https://pomf2.lain.la/f/mkf53on1.mp4',
+  '37': 'https://pomf2.lain.la/f/n2bsf92c.mp4',
+};
+
+const GUMBALL_SEASON_5_REPLACEMENT_URLS: Record<string, string> = {
+  '01': 'https://file.garden/ax8WzQ1AyQYjYj_1/test%205/S05e01%20-%20A%20Reprise%20%5B480P%5D.mp4',
+  '02': 'https://file.garden/ax8WzQ1AyQYjYj_1/test%205/S05e02%20-%20As%20Hist%C3%B3rias%20%5B480P%5D.mp4',
+  '03': 'https://file.garden/ax8WzQ1AyQYjYj_1/test%205/S05e03%20-%20O%20Cara%20%5B520P%5D.mp4',
+  '04': 'https://file.garden/ax8WzQ1AyQYjYj_1/test%205/S05e04%20-%20O%20Menu%20%5B480P%5D.mp4',
+  '05': 'https://file.garden/ax8WzQ1AyQYjYj_1/test%205/S05e05%20-%20As%20Escolhas%20%5B480P%5D.mp4',
+  '06': 'https://file.garden/ax8WzQ1AyQYjYj_1/test%205/S05e06%20-%20O%20C%C3%B3digo%20%5B480P%5D.mp4',
+  '07': 'https://file.garden/ax8WzQ1AyQYjYj_1/test%205/S05e07%20-%20O%20Tedio%20%5B720P%5D.mp4',
+  '08': 'https://pomf2.lain.la/f/4g1ra6lu.mp4',
+  '09': 'https://files.catbox.moe/1eiptr.mp4',
+  '10': 'https://file.garden/ax8WzQ1AyQYjYj_1/test%205/S05e10%20-%20A%20Brecha%20%5B480P%5D.mp4',
+  '11': 'https://file.garden/ax8WzQ1AyQYjYj_1/test%205/S05e11%20-%20A%20Batata%20%5B480P%5D.mp4',
+  '12': 'https://file.garden/ax8WzQ1AyQYjYj_1/test%205/S05e12%20-%20Os%20Imitadores%20%5B480P%5D.mp4',
+  '13': 'https://file.garden/ax8WzQ1AyQYjYj_1/test%205/S05e13%20-%20O%20Aplicativo%20%5B480P%5D.mp4',
+  '14': 'https://file.garden/ax8WzQ1AyQYjYj_1/test%205/S05e14%20-%20A%20Liberdade%20%5B480P%5D.mp4',
+  '15': 'https://file.garden/ax8WzQ1AyQYjYj_1/test%205/S05e15%20-%20O%20Vaso%20%5B480P%5D.mp4',
+  '16': 'https://file.garden/ax8WzQ1AyQYjYj_1/test%205/S05e16%20-%20O%20Cupido%20%5B720P%5D.mp4',
+  '17': 'https://file.garden/ax8WzQ1AyQYjYj_1/test%205/S05e17%20-%20A%20Confus%C3%A3o%20%5B480P%5D.mp4',
+  '18': 'https://file.garden/ax8WzQ1AyQYjYj_1/test%205/S05e18%20-%20O%20Console%20%5B480P%5D.mp4',
+  '19': 'https://file.garden/ax8WzQ1AyQYjYj_1/test%205/S05e19%20-%20A%20Manobra%20%5B480P%5D.mp4',
+  '20': 'https://file.garden/ax8WzQ1AyQYjYj_1/test%205/S05e20%20-%20Os%20Enganadores%20%5B480P%5D.mp4',
+  '21': 'https://files.catbox.moe/gn9uov.mp4',
+  '22': 'https://file.garden/ax8WzQ1AyQYjYj_1/test%205/S05e22%20-%20O%20Ciclo%20%5B480P%5D.mp4',
+  '23': 'https://file.garden/ax8WzQ1AyQYjYj_1/test%205/S05e23%20-%20As%20Estrelas%20%5B480P%5D.mp4',
+  '24': 'https://file.garden/ax8WzQ1AyQYjYj_1/test%205/S05e24%20-%20A%20Dieta%20%5B720P%5D.mp4',
+  '25': 'https://file.garden/ax8WzQ1AyQYjYj_1/test%205/S05e25%20-%20O%20Ex%20%5B480P%5D.mp4',
+  '26': 'https://pomf2.lain.la/f/qrn7g0lr.mp4',
+  '27': 'https://files.catbox.moe/frz2bx.mp4',
+  '28': 'https://pomf2.lain.la/f/302dedri.mp4',
+  '29': 'https://files.catbox.moe/7b8i7e.mp4',
+  '30': 'https://pomf2.lain.la/f/22xg57cg.mp4',
+  '31': 'https://files.catbox.moe/rq3kg5.mp4',
+  '32': 'https://files.catbox.moe/7cv591.mp4',
+  '33': 'https://files.catbox.moe/kt1qj9.mp4',
+  '34': 'https://files.catbox.moe/17hdzp.mp4',
+  '35': 'https://files.catbox.moe/9so7cv.mp4',
+  '36': 'https://file.garden/ax8WzQ1AyQYjYj_1/test%205/S05e36%20-%20Os%20Fantoches%20%5B720P%5D.mp4',
+  '37': 'https://file.garden/ax8WzQ1AyQYjYj_1/test%205/S05e37%20-%20O%20Inc%C3%B4modo%20%5B720P%5D.mp4',
+  '38': 'https://files.catbox.moe/pubkz3.mp4',
+  '39': 'https://file.garden/ax8WzQ1AyQYjYj_1/test%205/S05e39%20-%20A%20Lista%20%5B480P%5D.mp4',
+  '40': 'https://file.garden/ax8WzQ1AyQYjYj_1/test%205/S05e40%20O%20Notici%C3%A1rio%20%5B1080P%5D.mp4',
+};
 
 const initialMockVideos: Video[] = [
     {
@@ -461,6 +951,129 @@ const initialMockVideos: Video[] = [
     videoUrl: 'https://www.youtube.com/watch?v=wcXToDtLYNk',
     youtubeId: 'wcXToDtLYNk',
 },
+
+{
+    id: 'yt-digital-circus-sideshow-e01',
+    title: 'Digital Circus: Sideshow - Episódio 1: The Train One',
+    externalThumbnail: 'https://img.youtube.com/vi/56ghlIIeeIM/hqdefault.jpg',
+    duration: '10:18',
+    ageRating: '12',
+    categoryId: DIGITAL_CIRCUS_SIDESHOW_CATEGORY_ID,
+    subcategoryId: DIGITAL_CIRCUS_SIDESHOW_SEASON_1_ID,
+    category: DIGITAL_CIRCUS_SIDESHOW_CATEGORY_ID,
+    description: '',
+    videoUrl: 'https://www.youtube.com/watch?v=56ghlIIeeIM',
+    youtubeId: '56ghlIIeeIM',
+    youtubePlayerLanguage: 'pt-BR',
+},
+
+...OSWALDO_SEASON_2_EPISODES.map(([videoId, title, provider], index) => {
+  const episodeNumber = String(index + 1).padStart(2, '0');
+  const isVimeoEpisode = provider === 'vimeo';
+  return {
+    id: isVimeoEpisode ? `vimeo-oswaldo-s02e${episodeNumber}-${videoId}` : `yt-oswaldo-s02e${episodeNumber}-${videoId}`,
+    title,
+    externalThumbnail: isVimeoEpisode
+      ? 'https://i.vimeocdn.com/video/889174790-de4e2a208d6c5235456b2eaeb04d8b49b7e295f4fb68b8d93d28d877c832f31f-d_295x166?region=us'
+      : `https://img.youtube.com/vi/${videoId}/hqdefault.jpg`,
+    duration: episodeNumber === '01' ? '11:34' : episodeNumber === '08' ? '11:50' : '11:47',
+    ageRating: 'L',
+    categoryId: 'Oswaldo',
+    subcategoryId: OSWALDO_SEASON_2_ID,
+    category: 'Oswaldo',
+    description: '',
+    videoUrl: isVimeoEpisode
+      ? 'https://vimeo.com/415622001?fl=pl&fe=cm'
+      : `https://www.youtube.com/watch?v=${videoId}`,
+    youtubeId: isVimeoEpisode ? undefined : videoId,
+  };
+}),
+
+...OSWALDO_SEASON_3_EPISODES.map(([videoId, title, duration], index) => {
+  const episodeNumber = String(index + 1).padStart(2, '0');
+  return {
+    id: `yt-oswaldo-s03e${episodeNumber}-${videoId}`,
+    title,
+    externalThumbnail: `https://img.youtube.com/vi/${videoId}/hqdefault.jpg`,
+    duration,
+    ageRating: 'L',
+    categoryId: 'Oswaldo',
+    subcategoryId: OSWALDO_SEASON_3_ID,
+    category: 'Oswaldo',
+    description: '',
+    videoUrl: `https://www.youtube.com/watch?v=${videoId}`,
+    youtubeId: videoId,
+  };
+}),
+
+...OSWALDO_SEASON_4_EPISODES.map(([videoId, title, duration], index) => {
+  const episodeNumber = String(index + 1).padStart(2, '0');
+  return {
+    id: `yt-oswaldo-s04e${episodeNumber}-${videoId}`,
+    title,
+    externalThumbnail: `https://img.youtube.com/vi/${videoId}/hqdefault.jpg`,
+    duration,
+    ageRating: 'L',
+    categoryId: 'Oswaldo',
+    subcategoryId: OSWALDO_SEASON_4_ID,
+    category: 'Oswaldo',
+    description: '',
+    videoUrl: `https://www.youtube.com/watch?v=${videoId}`,
+    youtubeId: videoId,
+  };
+}),
+
+...MURDER_DRONES_SEASON_1_EPISODES.map(([videoId, title, duration], index) => {
+  const episodeNumber = String(index + 1).padStart(2, '0');
+  return {
+    id: `yt-murder-drones-s01e${episodeNumber}-${videoId}`,
+    title,
+    externalThumbnail: `https://img.youtube.com/vi/${videoId}/hqdefault.jpg`,
+    duration,
+    ageRating: '14',
+    categoryId: MURDER_DRONES_CATEGORY_ID,
+    subcategoryId: MURDER_DRONES_SEASON_1_ID,
+    category: MURDER_DRONES_CATEGORY_ID,
+    description: '',
+    videoUrl: `https://www.youtube.com/watch?v=${videoId}`,
+    youtubeId: videoId,
+  };
+}),
+
+...UNDER_CHIBI_SEASON_1_EPISODES.map(([videoId, title, duration], index) => {
+  const episodeNumber = String(index + 1).padStart(2, '0');
+  return {
+    id: `yt-under-chibi-s01e${episodeNumber}-${videoId}`,
+    title,
+    externalThumbnail: `https://img.youtube.com/vi/${videoId}/hqdefault.jpg`,
+    duration,
+    ageRating: 'L',
+    categoryId: UNDER_CHIBI_CATEGORY_ID,
+    subcategoryId: UNDER_CHIBI_SEASON_1_ID,
+    category: UNDER_CHIBI_CATEGORY_ID,
+    description: '',
+    videoUrl: `https://www.youtube.com/watch?v=${videoId}`,
+    youtubeId: videoId,
+  };
+}),
+
+...GUMBALL_SEASON_1_EPISODES.map(([title, fileName, source], index) => {
+  const episodeNumber = index + 1;
+  const paddedEpisodeNumber = String(episodeNumber).padStart(2, '0');
+  const root = source === 'alt' ? GUMBALL_SEASON_1_ALT_ROOT : GUMBALL_SEASON_1_ROOT;
+  return {
+    id: `filegarden-gumball-s01e${paddedEpisodeNumber}`,
+    title,
+    externalThumbnail: `${import.meta.env.BASE_URL}thumbnails/gumball-s01e${paddedEpisodeNumber}.jpg`,
+    duration: '11:00',
+    ageRating: 'L',
+    categoryId: 'O Incrível Mundo de Gumball',
+    subcategoryId: GUMBALL_SEASON_1_ID,
+    category: 'O Incrível Mundo de Gumball',
+    description: '',
+    videoUrl: `${root}/${encodeURIComponent(fileName)}`,
+  };
+}),
 
 {
     id: 'catbox-gumball-s02e01',
@@ -1329,7 +1942,7 @@ const initialMockVideos: Video[] = [
     subcategoryId: 'O Incrível Mundo de Gumball - Temporada 4',
     category: 'O Incrível Mundo de Gumball',
     description: '',
-    videoUrl: 'https://archive.org/download/tawog-4/S04e17%20-%20O%20Abra%C3%A7o%20%5B480P%5D.mp4',
+    videoUrl: 'https://file.garden/ax60vmw8OaeNjbJ5/S04e17%20-%20O%20Abra%C3%A7o%20%5B480P%5D.mp4',
 },
 
 {
@@ -1647,38 +2260,24 @@ const initialMockVideos: Video[] = [
   };
 }),
 
-{
-    id: 'archive-strange-gumball-s01e01',
-    title: 'O Hambúrguer',
-    externalThumbnail: `${import.meta.env.BASE_URL}thumbnails/strange-gumball-s01e01.jpg`,
-    duration: '11:00',
-    ageRating: 'L',
-    categoryId: STRANGE_GUMBALL_CATEGORY_ID,
-    subcategoryId: STRANGE_GUMBALL_SEASON_1_ID,
-    category: STRANGE_GUMBALL_CATEGORY_ID,
-    description: '',
-    videoUrl: 'https://archive.org/download/episodio-1_20261127/epis%C3%B3dio%201.mp4',
-},
+...GUMBALL_SEASON_6_EPISODES.map(([episodeNumber, videoUrl, title]) => ({
+  id: `archive-gumball-s06e${episodeNumber}`,
+  title,
+  externalThumbnail: `${import.meta.env.BASE_URL}thumbnails/gumball-s06e${episodeNumber}.jpg`,
+  duration: '11:00',
+  ageRating: 'L',
+  categoryId: 'O Incrível Mundo de Gumball',
+  subcategoryId: GUMBALL_SEASON_6_ID,
+  category: 'O Incrível Mundo de Gumball',
+  description: '',
+  videoUrl,
+})),
 
-{
-    id: 'archive-strange-gumball-s01e02',
-    title: 'Episódio 2',
-    externalThumbnail: `${import.meta.env.BASE_URL}thumbnails/strange-gumball-s01e02.jpg`,
-    duration: '11:00',
-    ageRating: 'L',
-    categoryId: STRANGE_GUMBALL_CATEGORY_ID,
-    subcategoryId: STRANGE_GUMBALL_SEASON_1_ID,
-    category: STRANGE_GUMBALL_CATEGORY_ID,
-    description: '',
-    videoUrl: 'https://archive.org/download/episodio-2_20261127/epis%C3%B3dio%202.mp4',
-},
-
-...Array.from({ length: 5 }, (_, index) => {
-    const episodeNumber = index + 3;
+...STRANGE_GUMBALL_SEASON_1_EPISODES.map(([episodeNumber, title, videoUrl]) => {
     const paddedEpisodeNumber = String(episodeNumber).padStart(2, '0');
     return {
-      id: `archive-strange-gumball-s01e${paddedEpisodeNumber}`,
-      title: `Episódio ${episodeNumber}`,
+      id: `strange-gumball-s01e${paddedEpisodeNumber}`,
+      title,
       externalThumbnail: `${import.meta.env.BASE_URL}thumbnails/strange-gumball-s01e${paddedEpisodeNumber}.jpg`,
       duration: '11:00',
       ageRating: 'L',
@@ -1686,7 +2285,23 @@ const initialMockVideos: Video[] = [
       subcategoryId: STRANGE_GUMBALL_SEASON_1_ID,
       category: STRANGE_GUMBALL_CATEGORY_ID,
       description: '',
-      videoUrl: `https://archive.org/download/episodio-3_20261127/epis%C3%B3dio%20${episodeNumber}.mp4`,
+      videoUrl,
+    };
+}),
+
+...STRANGE_GUMBALL_SEASON_2_EPISODES.map(([episodeNumber, videoUrl]) => {
+    const paddedEpisodeNumber = episodeNumber.padStart(2, '0');
+    return {
+      id: `strange-gumball-s02e${paddedEpisodeNumber}`,
+      title: `Episódio ${Number(episodeNumber)}`,
+      externalThumbnail: 'https://drive.google.com/thumbnail?id=1iEvm1sMgYHO20bylR0nrnO-eyzT8LIwF&sz=w1600',
+      duration: '11:00',
+      ageRating: 'L',
+      categoryId: STRANGE_GUMBALL_CATEGORY_ID,
+      subcategoryId: STRANGE_GUMBALL_SEASON_2_ID,
+      category: STRANGE_GUMBALL_CATEGORY_ID,
+      description: '',
+      videoUrl,
     };
 }),
 
@@ -1749,11 +2364,131 @@ const initialMockVideos: Video[] = [
   };
 }),
 
-];
+...MUNDO_TORAJO_SEASON_3_EPISODES.map(([youtubeId, title]) => ({
+  id: `yt-mundo-torajo-s03-${youtubeId}`,
+  title,
+  externalThumbnail: `https://img.youtube.com/vi/${youtubeId}/hqdefault.jpg`,
+  duration: '--:--',
+  ageRating: '10',
+  categoryId: MUNDO_TORAJO_CATEGORY_ID,
+  subcategoryId: MUNDO_TORAJO_SEASON_3_ID,
+  category: MUNDO_TORAJO_CATEGORY_ID,
+  description: '',
+  videoUrl: `https://www.youtube.com/watch?v=${youtubeId}`,
+  youtubeId,
+})),
+
+...MUNDO_TORAJO_SEASON_4_EPISODES.map(([youtubeId, title]) => ({
+  id: `yt-mundo-torajo-s04-${youtubeId}`,
+  title,
+  externalThumbnail: `https://img.youtube.com/vi/${youtubeId}/hqdefault.jpg`,
+  duration: '--:--',
+  ageRating: '10',
+  categoryId: MUNDO_TORAJO_CATEGORY_ID,
+  subcategoryId: MUNDO_TORAJO_SEASON_4_ID,
+  category: MUNDO_TORAJO_CATEGORY_ID,
+  description: '',
+  videoUrl: `https://www.youtube.com/watch?v=${youtubeId}`,
+  youtubeId,
+})),
+
+...TURMA_BATATINHA_SEASONS.flatMap((season, seasonIndex) =>
+  season.episodes.map(([youtubeId, title], episodeIndex) => ({
+    id: `yt-turma-batatinha-s${seasonIndex + 1}e${String(episodeIndex + 1).padStart(2, '0')}`,
+    title,
+    externalThumbnail: `https://img.youtube.com/vi/${youtubeId}/hqdefault.jpg`,
+    duration: '--:--',
+    ageRating: '10',
+    categoryId: TURMA_BATATINHA_CATEGORY_ID,
+    subcategoryId: season.id,
+    category: TURMA_BATATINHA_CATEGORY_ID,
+    description: '',
+    videoUrl: `https://www.youtube.com/watch?v=${youtubeId}`,
+    youtubeId,
+  })),
+),
+
+...UNDER_UNDERGROUNDS_SEASON_1_EPISODES.map(([youtubeId, title], index) => {
+  const episodeNumber = String(index + 1).padStart(2, '0');
+  return {
+    id: `yt-under-undergrounds-s01e${episodeNumber}-${youtubeId}`,
+    title,
+    externalThumbnail: `https://img.youtube.com/vi/${youtubeId}/hqdefault.jpg`,
+    duration: '--:--',
+    ageRating: 'L',
+    categoryId: UNDER_UNDERGROUNDS_CATEGORY_ID,
+    subcategoryId: UNDER_UNDERGROUNDS_SEASON_1_ID,
+    category: UNDER_UNDERGROUNDS_CATEGORY_ID,
+    description: '',
+    videoUrl: `https://www.youtube.com/watch?v=${youtubeId}`,
+    youtubeId,
+  };
+}),
+
+...DARWIN_YEARBOOK_EPISODES.map(([youtubeId, title, duration], index) => ({
+  id: `yt-darwin-yearbook-s01e${String(index + 1).padStart(2, '0')}`,
+  title,
+  externalThumbnail: `https://img.youtube.com/vi/${youtubeId}/hqdefault.jpg`,
+  duration,
+  ageRating: 'L',
+  categoryId: DARWIN_YEARBOOK_CATEGORY_ID,
+  subcategoryId: DARWIN_YEARBOOK_SEASON_1_ID,
+  category: DARWIN_YEARBOOK_CATEGORY_ID,
+  description: 'Darwin recebe a missão de criar o anuário da Escola de Elmore! Em busca das melhores fotos de seus colegas, ele relembra momentos hilários, situações constrangedoras e as aventuras mais absurdas que já aconteceram em Elmore.',
+  videoUrl: `https://www.youtube.com/watch?v=${youtubeId}`,
+  youtubeId,
+})),
+
+{
+  id: 'gdrive-gumball-chronicles-s01e01',
+  title: GUMBALL_CHRONICLES_CATEGORY_ID,
+  externalThumbnail: GUMBALL_CHRONICLES_CATALOG_COVER,
+  duration: '--:--',
+  ageRating: 'L',
+  categoryId: GUMBALL_CHRONICLES_CATEGORY_ID,
+  subcategoryId: GUMBALL_CHRONICLES_SEASON_1_ID,
+  category: GUMBALL_CHRONICLES_CATEGORY_ID,
+  description: '',
+  videoUrl: 'https://drive.google.com/file/d/1jDBiAJ-QMOy1jToqmZLYkQmWWrtn9uhc/view?usp=drive_link',
+},
+
+].map(video => {
+  const season3Episode = video.id.match(/^archive-gumball-s03e(\d{2})$/)?.[1];
+  const season4Episode = video.id.match(/^archive-gumball-s04e(\d{2})$/)?.[1];
+  const season5Episode = video.id.match(/^archive-gumball-s05e(\d{2})$/)?.[1];
+  const replacementUrl = season3Episode
+    ? GUMBALL_SEASON_3_REPLACEMENT_URLS[season3Episode]
+    : season4Episode
+      ? GUMBALL_SEASON_4_REPLACEMENT_URLS[season4Episode]
+      : season5Episode
+        ? GUMBALL_SEASON_5_REPLACEMENT_URLS[season5Episode]
+        : undefined;
+  return replacementUrl ? { ...video, videoUrl: replacementUrl } : video;
+});
 
 const CATEGORIES: Category[] = [
+  { id: UNDER_CHIBI_CATEGORY_ID, name: UNDER_CHIBI_CATEGORY_ID },
+  { id: UNDER_CHIBI_SEASON_1_ID, name: 'Temporada 1', parentId: UNDER_CHIBI_CATEGORY_ID },
+  { id: MURDER_DRONES_CATEGORY_ID, name: MURDER_DRONES_CATEGORY_ID },
+  { id: MURDER_DRONES_SEASON_1_ID, name: 'Temporada 1', parentId: MURDER_DRONES_CATEGORY_ID },
+  { id: DIGITAL_CIRCUS_SIDESHOW_CATEGORY_ID, name: DIGITAL_CIRCUS_SIDESHOW_CATEGORY_ID },
+  { id: DIGITAL_CIRCUS_SIDESHOW_SEASON_1_ID, name: 'Temporada 1', parentId: DIGITAL_CIRCUS_SIDESHOW_CATEGORY_ID },
+  { id: DARWIN_YEARBOOK_CATEGORY_ID, name: DARWIN_YEARBOOK_CATEGORY_ID },
+  { id: DARWIN_YEARBOOK_SEASON_1_ID, name: 'Temporada 1', parentId: DARWIN_YEARBOOK_CATEGORY_ID },
+  { id: UNDER_UNDERGROUNDS_CATEGORY_ID, name: UNDER_UNDERGROUNDS_CATEGORY_ID },
+  { id: UNDER_UNDERGROUNDS_SEASON_1_ID, name: UNDER_UNDERGROUNDS_SEASON_1_ID, parentId: UNDER_UNDERGROUNDS_CATEGORY_ID },
+  { id: TURMA_BATATINHA_CATEGORY_ID, name: TURMA_BATATINHA_CATEGORY_ID },
+  { id: TURMA_BATATINHA_SEASON_1_ID, name: TURMA_BATATINHA_SEASON_1_ID, parentId: TURMA_BATATINHA_CATEGORY_ID },
+  { id: TURMA_BATATINHA_SEASON_2_ID, name: TURMA_BATATINHA_SEASON_2_ID, parentId: TURMA_BATATINHA_CATEGORY_ID },
+  { id: TURMA_BATATINHA_SEASON_3_ID, name: TURMA_BATATINHA_SEASON_3_ID, parentId: TURMA_BATATINHA_CATEGORY_ID },
+  { id: MUNDO_TORAJO_CATEGORY_ID, name: MUNDO_TORAJO_CATEGORY_ID },
+  { id: MUNDO_TORAJO_SEASON_3_ID, name: MUNDO_TORAJO_SEASON_3_ID, parentId: MUNDO_TORAJO_CATEGORY_ID },
+  { id: MUNDO_TORAJO_SEASON_4_ID, name: MUNDO_TORAJO_SEASON_4_ID, parentId: MUNDO_TORAJO_CATEGORY_ID },
   { id: 'Oswaldo', name: 'Oswaldo' },
   { id: 'Oswaldo - Temporada 1', name: 'Oswaldo - Temporada 1', parentId: 'Oswaldo' },
+  { id: OSWALDO_SEASON_2_ID, name: OSWALDO_SEASON_2_ID, parentId: 'Oswaldo' },
+  { id: OSWALDO_SEASON_3_ID, name: OSWALDO_SEASON_3_ID, parentId: 'Oswaldo' },
+  { id: OSWALDO_SEASON_4_ID, name: OSWALDO_SEASON_4_ID, parentId: 'Oswaldo' },
   { id: 'O Incrível Circo Digital', name: 'O Incrível Circo Digital' },
   {
     id: 'O Incrível Circo Digital - Temporada 1',
@@ -1765,11 +2500,23 @@ const CATEGORIES: Category[] = [
   { id: ZICA_SEASON_1_ID, name: ZICA_SEASON_1_ID, parentId: ZICA_CATEGORY_ID },
   { id: ZICA_SEASON_2_ID, name: ZICA_SEASON_2_ID, parentId: ZICA_CATEGORY_ID },
   { id: 'O Incrível Mundo de Gumball', name: 'O Incrível Mundo de Gumball' },
+  { id: GUMBALL_CHRONICLES_CATEGORY_ID, name: GUMBALL_CHRONICLES_CATEGORY_ID },
+  { id: GUMBALL_CHRONICLES_SEASON_1_ID, name: 'Temporada 1', parentId: GUMBALL_CHRONICLES_CATEGORY_ID },
   { id: STRANGE_GUMBALL_CATEGORY_ID, name: STRANGE_GUMBALL_CATEGORY_ID },
   {
     id: STRANGE_GUMBALL_SEASON_1_ID,
     name: STRANGE_GUMBALL_SEASON_1_ID,
     parentId: STRANGE_GUMBALL_CATEGORY_ID,
+  },
+  {
+    id: STRANGE_GUMBALL_SEASON_2_ID,
+    name: STRANGE_GUMBALL_SEASON_2_ID,
+    parentId: STRANGE_GUMBALL_CATEGORY_ID,
+  },
+  {
+    id: GUMBALL_SEASON_1_ID,
+    name: GUMBALL_SEASON_1_ID,
+    parentId: 'O Incrível Mundo de Gumball',
   },
   {
     id: 'O Incrível Mundo de Gumball - Temporada 2',
@@ -1791,28 +2538,56 @@ const CATEGORIES: Category[] = [
     name: GUMBALL_SEASON_5_ID,
     parentId: 'O Incrível Mundo de Gumball',
   },
+  {
+    id: GUMBALL_SEASON_6_ID,
+    name: GUMBALL_SEASON_6_ID,
+    parentId: 'O Incrível Mundo de Gumball',
+  },
 ];
 
 const CATEGORY_COVER_IMAGES: Record<string, string> = {
+  [UNDER_CHIBI_CATEGORY_ID]: 'https://drive.google.com/thumbnail?id=1ZP_3FiFCXrsWzsE2n1HLulssW2mDudMp&sz=w1600',
+  [MURDER_DRONES_CATEGORY_ID]: 'https://drive.google.com/thumbnail?id=1b6EUnWgur6cJyI6fJSm8jpXs8lB05f-1&sz=w1600',
+  [DIGITAL_CIRCUS_SIDESHOW_CATEGORY_ID]: 'https://drive.google.com/thumbnail?id=1GdnBirHpK1PJyz26lPhqOEYwyCXuLFhq&sz=w1600',
+  [DARWIN_YEARBOOK_CATEGORY_ID]: 'https://drive.google.com/thumbnail?id=10MQtdBZv7nNHxFHADJEO0GP4xSbKAhXn&sz=w1600',
+  [UNDER_UNDERGROUNDS_CATEGORY_ID]: 'https://drive.google.com/thumbnail?id=14OBt-aOgdbC3FLb1WOJhtZpkJuLrewTX&sz=w1600',
+  [TURMA_BATATINHA_CATEGORY_ID]: 'https://drive.google.com/thumbnail?id=1ZZwhUqaUDeX_y7ZqgAC1WzmbMPadSMlQ&sz=w1600',
+  [MUNDO_TORAJO_CATEGORY_ID]: 'https://drive.google.com/thumbnail?id=1HpMaWA5avxOIKlOHwWWTciBM0_zwkLa2&sz=w1600',
   [CARTOON_NETWORK_COLLECTION_ID]: 'https://drive.google.com/thumbnail?id=1sJJiBwPBQDLSaujOizxdAR3NaSoaFIg_&sz=w1600',
   Oswaldo: 'https://drive.google.com/thumbnail?id=1CW_gy5bu7c_ISjByRK-fDTeDvdzRUuHV&sz=w1600',
   [STRANGE_GUMBALL_CATEGORY_ID]: 'https://drive.google.com/thumbnail?id=1iEvm1sMgYHO20bylR0nrnO-eyzT8LIwF&sz=w1600',
   [ZICA_CATEGORY_ID]: 'https://drive.google.com/thumbnail?id=1KGnWb9H5SRj2OwGGi4l_8PFsFkwpBMGP&sz=w1600',
   'O Incrível Circo Digital': 'https://drive.google.com/thumbnail?id=1p09aGoHWJTfkenqP4DtXyagPQPDAVuqV&sz=w1600',
   'O Incrível Mundo de Gumball': 'https://drive.google.com/thumbnail?id=1KuvDUK4I1-C6JA2ZrvOBHJ7OYTh6Z2Em&sz=w1600',
+  [GUMBALL_CHRONICLES_CATEGORY_ID]: GUMBALL_CHRONICLES_CATALOG_COVER,
   [TURMA_DA_MONICA_CATEGORY_ID]: 'https://drive.google.com/thumbnail?id=1kmPlolUISYaP0ap2voRt1cIrdOGQLYdH&sz=w1600',
 };
 
 const SERIES_HERO_IMAGES: Record<string, string> = {
+  [UNDER_CHIBI_CATEGORY_ID]: 'https://drive.google.com/thumbnail?id=1NtCek-yYdhyVketC8GGepgI5LdwoyxDD&sz=w1600',
+  [MURDER_DRONES_CATEGORY_ID]: 'https://drive.google.com/thumbnail?id=1t4stKlqK3b69cwk4mGz-5b3Fo8UfU-J9&sz=w1600',
+  [DIGITAL_CIRCUS_SIDESHOW_CATEGORY_ID]: 'https://drive.google.com/thumbnail?id=1hLzzgs39hb7-I1KdrbiNIMhbjpGUvSGV&sz=w1600',
+  [DARWIN_YEARBOOK_CATEGORY_ID]: 'https://drive.google.com/thumbnail?id=1OHisSUUPA6EtEJIyGJR6gExLBq4v2NIf&sz=w1600',
+  [UNDER_UNDERGROUNDS_CATEGORY_ID]: 'https://drive.google.com/thumbnail?id=1o57G1kbD6TzOXmwqZaK1s9nn-sJm639n&sz=w1600',
+  [TURMA_BATATINHA_CATEGORY_ID]: 'https://drive.google.com/thumbnail?id=1bFTpilINM0c6tsUUyMHs-z8wl2TvJZZ7&sz=w1600',
+  [MUNDO_TORAJO_CATEGORY_ID]: 'https://drive.google.com/thumbnail?id=120qZBGmwhEjDYYKz4eKBOa6VGlCeNizm&sz=w1600',
   Oswaldo: 'https://drive.google.com/thumbnail?id=1GGr5aBkqasMKH5h1JDHuSANzTC27Ps7Z&sz=w1600',
   [STRANGE_GUMBALL_CATEGORY_ID]: 'https://drive.google.com/thumbnail?id=1pAjgScj7ayJ1zW6yXIO5RoagXxtyCb_S&sz=w1600',
   [ZICA_CATEGORY_ID]: 'https://drive.google.com/thumbnail?id=18hawppxwf7kBU49FfBlTrrjqTDTOcwYk&sz=w1600',
   'O Incrível Circo Digital': 'https://drive.google.com/thumbnail?id=1A7bYFqgncJtL83BnsPZ8VnRNG6nLBC1i&sz=w1600',
   'O Incrível Mundo de Gumball': 'https://drive.google.com/thumbnail?id=1Pgy2ZlGu6S8AMCPpOkXaI8u5Rswre4Hm&sz=w1600',
+  [GUMBALL_CHRONICLES_CATEGORY_ID]: GUMBALL_CHRONICLES_HERO_COVER,
   [TURMA_DA_MONICA_CATEGORY_ID]: 'https://drive.google.com/thumbnail?id=1ZdacilAHAS7O5_lz4uywoKkhIPyQzDY6&sz=w1600',
 };
 
 const CATEGORY_LOGOS: Record<string, string> = {
+  [UNDER_CHIBI_CATEGORY_ID]: 'https://drive.google.com/thumbnail?id=1h51RPyn7OakPOu5JZMps5I6lK4Ie2vH_&sz=w800',
+  [MURDER_DRONES_CATEGORY_ID]: 'https://drive.google.com/thumbnail?id=15_EG5rBkbGKrK_RSfRjcL5unqIQaLMOt&sz=w800',
+  [DIGITAL_CIRCUS_SIDESHOW_CATEGORY_ID]: 'https://drive.google.com/thumbnail?id=1DExtHNzLdFs7IaHi-Ox6BwMdy6qImSIS&sz=w800',
+  [DARWIN_YEARBOOK_CATEGORY_ID]: 'https://drive.google.com/thumbnail?id=1BXTG55tKrNwdzTJDe8LqV_TK9x0ooboT&sz=w800',
+  [UNDER_UNDERGROUNDS_CATEGORY_ID]: 'https://drive.google.com/thumbnail?id=1RCcb_O-q2ghDthVkpJAJBk-odVjRWBMS&sz=w800',
+  [TURMA_BATATINHA_CATEGORY_ID]: 'https://drive.google.com/thumbnail?id=1EtrztwcBvRkz3Sk71CMNcutELLGWKh57&sz=w800',
+  [MUNDO_TORAJO_CATEGORY_ID]: 'https://drive.google.com/thumbnail?id=1G0duZ66TduGunJbxcN7R15Mc2FnN3eIT&sz=w800',
   Oswaldo: 'https://drive.google.com/thumbnail?id=159TFW1Lub9nqMFDU_ZQR_Q9iu6FQCVdO&sz=w800',
   [STRANGE_GUMBALL_CATEGORY_ID]: 'https://drive.google.com/thumbnail?id=1pnXDOMqtG4ZVYrY6plWztDa5DDFJ1jQe&sz=w800',
   [ZICA_CATEGORY_ID]: 'https://drive.google.com/thumbnail?id=14Jg1jjDTMDuYS6m5T7Gt1RRtCt9nUlPg&sz=w800',
@@ -1822,6 +2597,9 @@ const CATEGORY_LOGOS: Record<string, string> = {
 };
 
 const SERIES_DESCRIPTIONS: Record<string, string> = {
+  [DARWIN_YEARBOOK_CATEGORY_ID]: 'Darwin recebe a missão de criar o anuário da Escola de Elmore! Em busca das melhores fotos de seus colegas, ele relembra momentos hilários, situações constrangedoras e as aventuras mais absurdas que já aconteceram em Elmore.',
+  [TURMA_BATATINHA_CATEGORY_ID]: 'Batatinha tem um grande objetivo: dominar o mundo! Ao lado de Kode, Sunny, Yuyu e Névoa, ela se envolve em aventuras malucas, enquanto segredos do passado e mistérios inesperados ameaçam mudar o destino de toda a turma.',
+  [MUNDO_TORAJO_CATEGORY_ID]: 'Em um universo onde as frutas ganham vida, Torajo, Morajo, Zulmi, Linn e seus amigos se envolvem nas mais malucas confusões! Entre desafios, brincadeiras, rivalidades e mistérios, essa turma transforma qualquer situação em uma aventura completamente caótica e divertida',
   Oswaldo: 'Oswaldo é um pinguim em idade escolar, adotado e criado por pais humanos, que enfrenta seu maior desafio: sobreviver à escola. Viciado em cultura pop, ele conta com os melhores amigos Tobias e Leia para encarar professores rígidos, jogos de RPG que dão errado e projetos de ciências fora de controle.',
   'O Incrível Circo Digital': 'Pomni coloca um headset de realidade virtual e acorda presa em um circo digital, junto de outros jogadores que também não conseguem sair. Comandados por Caine, o apresentador, eles vivem aventuras malucas e coloridas enquanto tentam descobrir uma saída. Quanto mais o tempo passa, mais difícil fica manter a sanidade.',
   'O Incrível Mundo de Gumball': 'Gumball, um gato azul de 12 anos, e Darwin, seu irmão peixe-dourado com pernas, enfrentam as confusões da vida em Elmore, uma cidade onde animação 2D, 3D, stop-motion e live-action convivem em um humor completamente maluco.',
@@ -1831,7 +2609,6 @@ const SERIES_DESCRIPTIONS: Record<string, string> = {
 const OSWALDO_CATEGORY_ID = 'Oswaldo';
 const GUMBALL_CATEGORY_ID = 'O Incrível Mundo de Gumball';
 const GUMBALL_SEASON_2_ID = 'O Incrível Mundo de Gumball - Temporada 2';
-const GUMBALL_SEASON_4_ID = 'O Incrível Mundo de Gumball - Temporada 4';
 const DIGITAL_CIRCUS_CATEGORY_ID = 'O Incrível Circo Digital';
 const OSWALDO_TRAILER: Video = {
   id: 'catbox-oswaldo-trailer',
@@ -1937,9 +2714,26 @@ const parseYouTubePlaylistXml = (xml: string) => {
   return { playlistTitle, videos: entries };
 };
 
+const isTvEpisodeAllowed = (video: Video) => {
+  const excludedSeriesIds = [
+    TURMA_DA_MONICA_CATEGORY_ID,
+    ZICA_CATEGORY_ID,
+  ];
+  if (!video.subcategoryId || !video.videoUrl || /^trailer\b/i.test(video.title.trim())) return false;
+  if (excludedSeriesIds.includes(video.categoryId)) return false;
+
+  return true;
+};
+
 const Index = () => {
   const [selectedVideo, setSelectedVideo] = useState<Video | null>(null);
-  const [currentPage, setCurrentPage] = useState<'home' | 'search' | 'favorites' | 'profiles'>('profiles');
+  const [selectedFlashGame, setSelectedFlashGame] = useState<{
+    title: string;
+    url: string;
+    missingFiles?: string[];
+  } | null>(null);
+  const [selectedEmbeddedGame, setSelectedEmbeddedGame] = useState<{ title: string; url: string } | null>(null);
+  const [currentPage, setCurrentPage] = useState<'home' | 'search' | 'favorites' | 'profiles' | 'tv' | 'games'>('profiles');
   const [currentProfile, setCurrentProfile] = useState<Profile | null>(null);
   const [favorites, setFavorites] = useState<string[]>([]);
   const [searchQuery, setSearchQuery] = useState('');
@@ -1955,8 +2749,52 @@ const Index = () => {
   const [isZicaDownloadDialogOpen, setIsZicaDownloadDialogOpen] = useState(false);
   const [areZicaDownloadOptionsOpen, setAreZicaDownloadOptionsOpen] = useState(false);
   const [currentPlaylist, setCurrentPlaylist] = useState<Video[]>([]);
+  const [tvPausedVideo, setTvPausedVideo] = useState<Video | null>(null);
+  const [tvChannelId, setTvChannelId] = useState<string | null>(null);
+  const [isTvPlayerVisible, setIsTvPlayerVisible] = useState(false);
+  const [isTvBackgroundActive, setIsTvBackgroundActive] = useState(false);
+  const [tvStartedPlayerIds, setTvStartedPlayerIds] = useState<string[]>([]);
+  const scheduledTvPlayerIdsRef = useRef(new Set<string>());
+  const [tvChannelStates, setTvChannelStates] = useState<Record<string, {
+    playlist: Video[];
+    videoId: string | null;
+  }>>({});
+  const [tvChannelPositions, setTvChannelPositions] = useState<Record<string, {
+    videoId: string;
+    position: number;
+    duration: number;
+  }>>({});
 
-  const topCategories = CATEGORIES.filter(c => !c.parentId);
+  const topCategories = CATEGORIES.filter(c => !c.parentId && !HIDDEN_CATALOG_CATEGORY_IDS.has(c.id));
+  const groupedTvChannels = [
+    {
+      id: 'gumball-channel',
+      name: 'O Incrível Mundo de Gumball',
+      categoryIds: [GUMBALL_CATEGORY_ID, STRANGE_GUMBALL_CATEGORY_ID, DARWIN_YEARBOOK_CATEGORY_ID],
+    },
+    {
+      id: 'digital-circus-channel',
+      name: 'O Incrível Circo Digital',
+      categoryIds: [DIGITAL_CIRCUS_CATEGORY_ID, DIGITAL_CIRCUS_SIDESHOW_CATEGORY_ID],
+    },
+  ];
+  const groupedCategoryIds = new Set(groupedTvChannels.flatMap(channel => channel.categoryIds));
+  const tvChannels = [
+    {
+      id: 'all-series-channel',
+      name: 'TV',
+      categoryIds: [...new Set(mockVideos.filter(video =>
+        isCatalogVideoVisible(video) && isTvEpisodeAllowed(video),
+      ).map(video => video.categoryId))],
+    },
+    ...groupedTvChannels,
+    ...topCategories
+      .filter(category => !groupedCategoryIds.has(category.id))
+      .map(category => ({ id: `channel-${category.id}`, name: category.name, categoryIds: [category.id] })),
+  ].filter(channel => mockVideos.some(video =>
+    channel.categoryIds.includes(video.categoryId) && isTvEpisodeAllowed(video),
+  ));
+  const selectedTvChannel = tvChannels.find(channel => channel.id === tvChannelId) ?? null;
   const featuredVideo = mockVideos.find(v => v.categoryId === 'O Incrível Circo Digital') ?? mockVideos[0];
   const subcategories = selectedCategoryId
     ? CATEGORIES.filter(c => c.parentId === selectedCategoryId)
@@ -1979,6 +2817,17 @@ const Index = () => {
   const hasNextEpisode = selectedVideoIndex >= 0 && selectedVideoIndex < activePlaylist.length - 1;
   const seriesVideos = selectedVideo?.categoryId
     ? mockVideos.filter(video => video.categoryId === selectedVideo.categoryId)
+    : [];
+  const seriesSeasons = selectedVideo?.categoryId
+    ? CATEGORIES.filter(category => category.parentId === selectedVideo.categoryId)
+        .map(season => ({
+          id: season.id,
+          name: season.name.startsWith(`${selectedVideo.categoryId} - `)
+            ? season.name.slice(selectedVideo.categoryId.length + 3)
+            : season.name,
+          episodes: seriesVideos.filter(video => video.subcategoryId === season.id),
+        }))
+        .filter(season => season.episodes.length > 0)
     : [];
   const isFinalEpisodeOfSeries = Boolean(
     selectedVideo?.subcategoryId &&
@@ -2024,10 +2873,219 @@ const Index = () => {
     } else {
       setCurrentPlaylist([]);
     }
+    if (currentPage === 'tv') {
+      setTvPausedVideo(video);
+    }
     setSelectedVideo(video);
   };
 
+  const createRandomTvPlaylist = (channelCategoryIds: string[], avoidVideoId?: string) => {
+    const shuffle = <T,>(items: T[]) => {
+      const shuffled = [...items];
+      for (let index = shuffled.length - 1; index > 0; index -= 1) {
+        const randomIndex = Math.floor(Math.random() * (index + 1));
+        [shuffled[index], shuffled[randomIndex]] = [shuffled[randomIndex], shuffled[index]];
+      }
+      return shuffled;
+    };
+    const durationInSeconds = (duration: string) => {
+      if (!duration || duration.includes('--')) return null;
+      const parts = duration.split(':').map(part => Number.parseFloat(part));
+      if (parts.some(part => !Number.isFinite(part))) return null;
+      return parts.reduce((total, part) => total * 60 + part, 0);
+    };
+
+    const episodesBySeries = new Map<string, Video[]>();
+    for (const episode of mockVideos.filter(video =>
+      channelCategoryIds.includes(video.categoryId) && isTvEpisodeAllowed(video),
+    )) {
+      const seriesEpisodes = episodesBySeries.get(episode.categoryId) ?? [];
+      seriesEpisodes.push(episode);
+      episodesBySeries.set(episode.categoryId, seriesEpisodes);
+    }
+
+    const shortSeries = [...episodesBySeries.entries()].filter(([seriesId, episodes]) => {
+      if (seriesId === GUMBALL_CATEGORY_ID || episodes.length < 5) return false;
+      const knownDurations = episodes
+        .map(episode => durationInSeconds(episode.duration))
+        .filter((duration): duration is number => duration !== null && duration > 0);
+      if (knownDurations.length === 0) return false;
+      const averageDuration = knownDurations.length
+        ? knownDurations.reduce((sum, duration) => sum + duration, 0) / knownDurations.length
+        : 11 * 60;
+      return averageDuration < 22 * 60;
+    });
+    const marathonSeriesId = shortSeries.length > 0 && Math.random() < 0.05
+      ? shortSeries[Math.floor(Math.random() * shortSeries.length)][0]
+      : null;
+
+    const blocksBySeries = new Map<string, Video[][]>();
+    for (const [seriesId, episodes] of shuffle([...episodesBySeries.entries()])) {
+      let remainingEpisodes = shuffle(episodes);
+      const knownDurations = episodes
+        .map(episode => durationInSeconds(episode.duration))
+        .filter((duration): duration is number => duration !== null && duration > 0);
+      const averageDuration = knownDurations.length
+        ? knownDurations.reduce((sum, duration) => sum + duration, 0) / knownDurations.length
+        : 11 * 60;
+      const isLongEpisodeSeries =
+        seriesId !== MUNDO_TORAJO_CATEGORY_ID && averageDuration >= 22 * 60;
+      const seriesBlocks: Video[][] = [];
+
+      if (seriesId === marathonSeriesId && !isLongEpisodeSeries) {
+        const marathon: Video[] = [];
+        let marathonDuration = 0;
+        for (const episode of remainingEpisodes) {
+          const episodeDuration = durationInSeconds(episode.duration);
+          if (episodeDuration === null || episodeDuration >= 22 * 60 || marathonDuration + episodeDuration > 59 * 60) continue;
+          marathon.push(episode);
+          marathonDuration += episodeDuration;
+          if (marathonDuration >= 50 * 60) break;
+        }
+        if (marathon.length >= 4) {
+          seriesBlocks.push(marathon);
+          blocksBySeries.set(seriesId, seriesBlocks);
+          continue;
+        }
+      }
+
+      while (remainingEpisodes.length > 0) {
+        const blockSize = isLongEpisodeSeries
+          ? 1 + Math.floor(Math.random() * 2)
+          : remainingEpisodes.length <= 3
+            ? remainingEpisodes.length
+            : remainingEpisodes.length === 4
+              ? 2
+              : 2 + Math.floor(Math.random() * 2);
+        seriesBlocks.push(remainingEpisodes.splice(0, blockSize));
+      }
+      blocksBySeries.set(seriesId, seriesBlocks);
+    }
+
+    const episodes: Video[] = [];
+    while ([...blocksBySeries.values()].some(blocks => blocks.length > 0)) {
+      const activeSeries = shuffle([...blocksBySeries.entries()].filter(([, blocks]) => blocks.length > 0));
+      for (const [, blocks] of activeSeries) episodes.push(...(blocks.shift() ?? []));
+    }
+
+    // Short channels get one shuffled rerun so they keep airing after their
+    // first pass through the available episodes.
+    if (episodes.length > 0 && episodes.length < 50) {
+      const reruns = shuffle([...episodes]);
+      if (reruns.length > 1 && reruns[0].id === episodes[episodes.length - 1].id) {
+        [reruns[0], reruns[1]] = [reruns[1], reruns[0]];
+      }
+      episodes.push(...reruns);
+    }
+
+    // Keep a long, varied schedule while staying within the available catalog.
+    const targetEpisodeCount = 200 + Math.floor(Math.random() * 101);
+    if (episodes.length > targetEpisodeCount) episodes.length = targetEpisodeCount;
+
+    if (episodes.length > 1 && episodes[0].id === avoidVideoId) {
+      [episodes[0], episodes[1]] = [episodes[1], episodes[0]];
+    }
+    return episodes;
+  };
+
+  const warmYouTubePlayer = () => {
+    void preloadYouTubeIframeApi().catch(loadError => {
+      console.error('Falha ao preparar o player do YouTube:', loadError);
+    });
+  };
+
+  const handleTvSelect = (
+    channelId: string,
+    outgoingPosition?: number,
+    outgoingDuration?: number,
+    outgoingChannelId?: string,
+  ) => {
+    const channel = tvChannels.find(candidate => candidate.id === channelId);
+    if (!channel) return;
+    const synchronizedStates: Record<string, { playlist: Video[]; videoId: string | null }> = {
+      ...tvChannelStates,
+    };
+    const channelsToInitialize = [
+      channel,
+      ...tvChannels.filter(candidate => candidate.id !== channelId),
+    ];
+    for (const candidate of channelsToInitialize) {
+      if (synchronizedStates[candidate.id]?.playlist.length) continue;
+      const playlist = createRandomTvPlaylist(candidate.categoryIds, tvPausedVideo?.id);
+      const firstEpisode = playlist[0];
+      if (firstEpisode) {
+        synchronizedStates[candidate.id] = {
+          playlist,
+          videoId: firstEpisode.id,
+        };
+      }
+    }
+
+    const channelState = synchronizedStates[channel.id];
+    const playlist = channelState?.playlist ?? [];
+    const selectedEpisode = playlist.find(video => video.id === channelState?.videoId)
+      ?? playlist[0];
+    if (!selectedEpisode) return;
+    synchronizedStates[channel.id] = { playlist, videoId: selectedEpisode.id };
+    setTvChannelStates(synchronizedStates);
+    const allChannelIds = tvChannels.map(candidate => candidate.id);
+    allChannelIds.forEach(channelId => scheduledTvPlayerIdsRef.current.add(channelId));
+    setTvStartedPlayerIds(previous => {
+      const nextIds = new Set(previous);
+      allChannelIds.forEach(channelId => nextIds.add(channelId));
+      return Array.from(nextIds);
+    });
+    setTvChannelPositions(previous => {
+      const nextPositions = { ...previous };
+      const previousChannelId = outgoingChannelId ?? tvChannelId;
+      const previousChannelVideoId = previousChannelId
+        ? synchronizedStates[previousChannelId]?.videoId
+        : undefined;
+      if (
+        previousChannelId &&
+        previousChannelVideoId &&
+        outgoingPosition !== undefined &&
+        Number.isFinite(outgoingPosition)
+      ) {
+        nextPositions[previousChannelId] = {
+          videoId: previousChannelVideoId,
+          position: Math.max(0, outgoingPosition),
+          duration: outgoingDuration ?? nextPositions[previousChannelId]?.duration ?? 0,
+        };
+      }
+      allChannelIds.forEach(channelId => {
+        const channelState = synchronizedStates[channelId];
+        const videoId = channelState?.videoId;
+        if (videoId && !nextPositions[channelId]) {
+          nextPositions[channelId] = { videoId, position: 0, duration: 0 };
+        }
+      });
+      return nextPositions;
+    });
+    setTvChannelId(channel.id);
+    setIsTvBackgroundActive(true);
+    setCurrentPage('tv');
+    setIsTvPlayerVisible(true);
+    setSelectedCategoryId(null);
+    setSelectedSubcategoryId(null);
+    setCurrentPlaylist(playlist);
+    setTvPausedVideo(selectedEpisode);
+    setSelectedVideo(null);
+  };
+
+  const handlePageChange = (page: 'home' | 'search' | 'favorites' | 'profiles' | 'tv' | 'games') => {
+    if (page === 'tv') {
+      warmYouTubePlayer();
+      setCurrentPage('tv');
+      setIsTvPlayerVisible(false);
+      return;
+    }
+    setCurrentPage(page);
+  };
+
   const handleCategorySelect = (categoryId: string) => {
+    if (HIDDEN_CATALOG_CATEGORY_IDS.has(categoryId)) return;
+
     const firstSubcategory = CATEGORIES.find(c => c.parentId === categoryId);
     const videos = firstSubcategory
       ? mockVideos.filter(v => v.subcategoryId === firstSubcategory.id)
@@ -2073,6 +3131,53 @@ const Index = () => {
     }
   };
 
+  const handleTvPositionChange = useCallback((channelId: string, videoId: string, position: number, duration: number) => {
+    setTvChannelPositions(previous => {
+      const current = previous[channelId];
+      if (
+        current?.videoId === videoId &&
+        Math.abs(current.position - position) < 1 &&
+        current.duration === duration
+      ) {
+        return previous;
+      }
+      return {
+        ...previous,
+        [channelId]: { videoId, position, duration },
+      };
+    });
+  }, []);
+
+  const handleTvChannelEpisodeEnded = (channelId: string) => {
+    const channelState = tvChannelStates[channelId];
+    if (!channelState?.playlist.length) return;
+
+    const currentIndex = channelState.playlist.findIndex(video => video.id === channelState.videoId);
+    let playlist = channelState.playlist;
+    let nextEpisode = currentIndex >= 0 ? playlist[currentIndex + 1] : undefined;
+    if (!nextEpisode) {
+      const channel = tvChannels.find(candidate => candidate.id === channelId);
+      playlist = channel ? createRandomTvPlaylist(channel.categoryIds, channelState.videoId ?? undefined) : playlist;
+      nextEpisode = playlist[0];
+    }
+    if (!nextEpisode) return;
+
+    const nextState = {
+      ...channelState,
+      playlist,
+      videoId: nextEpisode.id,
+    };
+    setTvChannelStates(previous => ({ ...previous, [channelId]: nextState }));
+    setTvChannelPositions(previous => ({
+      ...previous,
+      [channelId]: { videoId: nextEpisode.id, position: 0, duration: 0 },
+    }));
+    if (tvChannelId === channelId) {
+      setCurrentPlaylist(playlist);
+      setTvPausedVideo(nextEpisode);
+    }
+  };
+
   const toggleFavorite = (videoId: string) => {
     setFavorites(prev => 
       prev.includes(videoId) 
@@ -2082,6 +3187,7 @@ const Index = () => {
   };
 
   const handleProfileSelect = (profile: Profile) => {
+    warmYouTubePlayer();
     setCurrentProfile(profile);
     setCurrentPage('home');
   };
@@ -2089,6 +3195,66 @@ const Index = () => {
   return (
     <ThemeProvider>
       <div className="min-h-screen bg-background transition-colors">
+        {Object.entries(tvChannelStates)
+          .filter(([channelId]) => tvStartedPlayerIds.includes(channelId))
+          .map(([channelId, channelState]) => {
+          const channelVideo = channelState.playlist.find(video => video.id === channelState.videoId);
+          if (!channelVideo) return null;
+            const playerKey = `${channelId}-${channelVideo.id}`;
+          const isVisibleTvPlayer = currentPage === 'tv' && isTvPlayerVisible && tvChannelId === channelId;
+          const isPipTvPlayer = isTvBackgroundActive && currentPage !== 'tv' && tvChannelId === channelId;
+          const channelPosition = tvChannelPositions[channelId]?.videoId === channelVideo.id
+            ? tvChannelPositions[channelId].position
+            : 0;
+          return (
+            <div
+              key={playerKey}
+              className={isVisibleTvPlayer
+                ? 'fixed inset-0 z-[100] bg-black'
+                : isPipTvPlayer
+                  ? 'fixed bottom-4 right-4 z-[110]'
+                  : 'pointer-events-none fixed inset-0 z-0 opacity-0'}
+              aria-hidden={!isVisibleTvPlayer && !isPipTvPlayer}
+            >
+              <VideoPlayer
+                video={channelVideo}
+                isTvMode
+                isTvForeground={isVisibleTvPlayer}
+                resumeTime={channelPosition}
+                onPositionChange={(position, duration) => {
+                  handleTvPositionChange(channelId, channelVideo.id, position, duration);
+                }}
+                isPipMode={isPipTvPlayer}
+                onPipExpand={() => {
+                  setCurrentPage('tv');
+                  setIsTvPlayerVisible(true);
+                }}
+                onPipClose={() => {
+                  setIsTvPlayerVisible(false);
+                  setIsTvBackgroundActive(false);
+                }}
+                forceMuted={isPipTvPlayer ? Boolean(selectedVideo) : !isVisibleTvPlayer}
+                tvSchedule={channelState.playlist}
+                tvCurrentVideoId={channelVideo.id}
+                tvChannels={tvChannels.map(({ id, name }) => ({ id, name }))}
+                tvCurrentChannelId={channelId}
+                onTvChannelSelect={handleTvSelect}
+                onClose={() => {
+                  setIsTvPlayerVisible(false);
+                  setIsTvBackgroundActive(true);
+                  setTvPausedVideo(channelVideo);
+                }}
+                relatedVideos={[]}
+                onVideoSelect={handleVideoSelect}
+                isFavorite={favorites.includes(channelVideo.id)}
+                onToggleFavorite={() => toggleFavorite(channelVideo.id)}
+                hasNextEpisode={channelState.playlist.findIndex(video => video.id === channelVideo.id) < channelState.playlist.length - 1}
+                nextEpisode={channelState.playlist[channelState.playlist.findIndex(video => video.id === channelVideo.id) + 1]}
+                onEnded={() => handleTvChannelEpisodeEnded(channelId)}
+              />
+            </div>
+          );
+        })}
         {!currentProfile ? (
           <ProfileManager onProfileSelect={handleProfileSelect} />
         ) : selectedVideo ? (
@@ -2096,11 +3262,15 @@ const Index = () => {
             <VideoPlayer 
               video={selectedVideo}
               onClose={() => setSelectedVideo(null)}
-              relatedVideos={mockVideos.filter(v => v.id !== selectedVideo.id).slice(0, 4)}
+              relatedVideos={mockVideos
+                .filter(v => isCatalogVideoVisible(v) && v.id !== selectedVideo.id)
+                .slice(0, 4)}
               onVideoSelect={handleVideoSelect}
               isFavorite={favorites.includes(selectedVideo.id)}
               onToggleFavorite={() => toggleFavorite(selectedVideo.id)}
               hasNextEpisode={hasNextEpisode}
+              nextEpisode={hasNextEpisode ? activePlaylist[selectedVideoIndex + 1] : undefined}
+              seriesSeasons={seriesSeasons}
               recommendedSeries={recommendedSeries}
               onEnded={handleVideoEnded}
             />
@@ -2109,7 +3279,7 @@ const Index = () => {
           <>
             <Header 
               currentPage={currentPage}
-              onPageChange={setCurrentPage}
+              onPageChange={handlePageChange}
               searchQuery={searchQuery}
               onSearchChange={setSearchQuery}
               profileName={currentProfile?.name}
@@ -2131,7 +3301,9 @@ const Index = () => {
                       </button>
                       <h2 className="mb-6 text-2xl font-bold">Séries do Cartoon Network</h2>
                       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-                        {CARTOON_NETWORK_SERIES.map(series => {
+                        {CARTOON_NETWORK_SERIES
+                          .filter(series => !HIDDEN_CATALOG_CATEGORY_IDS.has(series.id))
+                          .map(series => {
                           const cover = CATEGORY_COVER_IMAGES[series.id] ?? getCoverForCategoryOrSubcategory(series.id);
                           const videosCount = mockVideos.filter(video => video.categoryId === series.id).length;
                           return (
@@ -2202,6 +3374,31 @@ const Index = () => {
                             <p className="mt-2 text-sm text-gray-600 dark:text-gray-300">26 episódios</p>
                           </div>
                         </button>
+                        <button
+                          onClick={() => handleCategorySelect(UNDER_UNDERGROUNDS_CATEGORY_ID)}
+                          className="group text-left"
+                        >
+                          <div className="relative aspect-video overflow-hidden rounded-3xl border border-gray-200 bg-slate-100 shadow-sm transition hover:border-blue-400 hover:shadow-md dark:border-slate-700 dark:bg-slate-700">
+                            <img
+                              src={CATEGORY_COVER_IMAGES[UNDER_UNDERGROUNDS_CATEGORY_ID]}
+                              alt={UNDER_UNDERGROUNDS_CATEGORY_ID}
+                              onLoad={event => updateImageContainerAspectRatio(event.currentTarget)}
+                              className="absolute inset-0 h-full w-full object-contain"
+                            />
+                          </div>
+                          <div className="mt-4">
+                            <h3 className="text-xl font-semibold text-gray-900 dark:text-white">
+                              <img
+                                src={CATEGORY_LOGOS[UNDER_UNDERGROUNDS_CATEGORY_ID]}
+                                alt={UNDER_UNDERGROUNDS_CATEGORY_ID}
+                                className="h-auto max-h-10 max-w-48 object-contain object-left"
+                              />
+                            </h3>
+                            <p className="mt-2 text-sm text-gray-600 dark:text-gray-300">
+                              {mockVideos.filter(video => video.categoryId === UNDER_UNDERGROUNDS_CATEGORY_ID).length} episódios
+                            </p>
+                          </div>
+                        </button>
                       </div>
                     </div>
                   ) : isGlitchCollectionOpen ? (
@@ -2238,6 +3435,56 @@ const Index = () => {
                             </h3>
                             <p className="mt-2 text-sm text-gray-600 dark:text-gray-300">
                               {mockVideos.filter(video => video.categoryId === DIGITAL_CIRCUS_CATEGORY_ID).length} episódios
+                            </p>
+                          </div>
+                        </button>
+                        <button
+                          onClick={() => handleCategorySelect(DIGITAL_CIRCUS_SIDESHOW_CATEGORY_ID)}
+                          className="group text-left"
+                        >
+                          <div className="relative aspect-video overflow-hidden rounded-3xl border border-gray-200 bg-slate-100 shadow-sm transition hover:border-blue-400 hover:shadow-md dark:border-slate-700 dark:bg-slate-700">
+                            <img
+                              src={CATEGORY_COVER_IMAGES[DIGITAL_CIRCUS_SIDESHOW_CATEGORY_ID]}
+                              alt={DIGITAL_CIRCUS_SIDESHOW_CATEGORY_ID}
+                              onLoad={event => updateImageContainerAspectRatio(event.currentTarget)}
+                              className="absolute inset-0 h-full w-full object-contain"
+                            />
+                          </div>
+                          <div className="mt-4">
+                            <h3 className="text-xl font-semibold text-gray-900 dark:text-white">
+                              <img
+                                src={CATEGORY_LOGOS[DIGITAL_CIRCUS_SIDESHOW_CATEGORY_ID]}
+                                alt={DIGITAL_CIRCUS_SIDESHOW_CATEGORY_ID}
+                                className="h-auto max-h-10 max-w-48 object-contain object-left"
+                              />
+                            </h3>
+                            <p className="mt-2 text-sm text-gray-600 dark:text-gray-300">
+                              {mockVideos.filter(video => video.categoryId === DIGITAL_CIRCUS_SIDESHOW_CATEGORY_ID).length} episódios
+                            </p>
+                          </div>
+                        </button>
+                        <button
+                          onClick={() => handleCategorySelect(MURDER_DRONES_CATEGORY_ID)}
+                          className="group text-left"
+                        >
+                          <div className="relative aspect-video overflow-hidden rounded-3xl border border-gray-200 bg-slate-100 shadow-sm transition hover:border-blue-400 hover:shadow-md dark:border-slate-700 dark:bg-slate-700">
+                            <img
+                              src={CATEGORY_COVER_IMAGES[MURDER_DRONES_CATEGORY_ID]}
+                              alt={MURDER_DRONES_CATEGORY_ID}
+                              onLoad={event => updateImageContainerAspectRatio(event.currentTarget)}
+                              className="absolute inset-0 h-full w-full object-contain"
+                            />
+                          </div>
+                          <div className="mt-4">
+                            <h3 className="text-xl font-semibold text-gray-900 dark:text-white">
+                              <img
+                                src={CATEGORY_LOGOS[MURDER_DRONES_CATEGORY_ID]}
+                                alt={MURDER_DRONES_CATEGORY_ID}
+                                className="h-auto max-h-10 max-w-48 object-contain object-left"
+                              />
+                            </h3>
+                            <p className="mt-2 text-sm text-gray-600 dark:text-gray-300">
+                              {mockVideos.filter(video => video.categoryId === MURDER_DRONES_CATEGORY_ID).length} episódios
                             </p>
                           </div>
                         </button>
@@ -2496,7 +3743,7 @@ const Index = () => {
                             {isMovieCategory ? 'Assistir filme' : 'Assistir primeiro episódio'}
                           </button>
                         )}
-                        {(selectedCategoryId === GUMBALL_CATEGORY_ID || selectedCategoryId === ZICA_CATEGORY_ID) && selectedSubcategoryId && (
+                        {(selectedCategoryId === GUMBALL_CATEGORY_ID || selectedCategoryId === ZICA_CATEGORY_ID || selectedCategoryId === MUNDO_TORAJO_CATEGORY_ID || selectedCategoryId === OSWALDO_CATEGORY_ID || selectedCategoryId === TURMA_BATATINHA_CATEGORY_ID) && selectedSubcategoryId && (
                           <div className="relative">
                             <button
                               type="button"
@@ -2685,9 +3932,504 @@ const Index = () => {
                 </>
               )}
 
+              {currentPage === 'games' && (
+                <section className="mx-4 my-8 rounded-3xl border border-border bg-card p-6 shadow-sm md:mx-8 md:p-10">
+                  <div className="mb-6">
+                    <p className="mb-2 text-sm font-semibold uppercase tracking-[0.2em] text-amber-500">StreamFlow</p>
+                    <h2 className="text-3xl font-bold text-foreground">Jogos</h2>
+                  </div>
+                  <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+                    {[
+                      {
+                        title: 'Wheels of Rage',
+                        url: 'https://www.minijuegosgratis.com/v3/games/games/prod/209086/theamazingworldofgumballwheelsofrage.swf',
+                      },
+                      {
+                        title: 'Dino Donkey Dash',
+                        url: 'https://files.g2k.co/files/games/other1/gumball_dino_donkey_dash/game.swf',
+                      },
+                      {
+                        title: 'Sewer Sweater Search',
+                        url: 'https://files.g2k.co/files/games/o6/gumball_sewer_sweater_search.swf',
+                      },
+                      {
+                        title: 'Suburban Super Sports',
+                        url: 'https://media.numuki.com/gumball/games/suburban-super-sports/main.swf',
+                      },
+                      {
+                        title: 'Gumball Game Spots',
+                        url: `${import.meta.env.BASE_URL}games/gumball/gumball-game-spots.swf`,
+                        missingFiles: ['preloader.swf', 'assets.swf', 'locale.txt', 'sounds.txt', 'config.di', 'leaderboard.json'],
+                      },
+                    ].map(game => (
+                      <button
+                        key={game.title}
+                        type="button"
+                        onClick={() => setSelectedFlashGame(game)}
+                        className="block w-full max-w-sm overflow-hidden rounded-2xl border border-border bg-background text-left shadow-sm transition hover:border-amber-500 hover:shadow-md"
+                      >
+                        <div className="flex aspect-video items-center justify-center bg-gradient-to-br from-slate-900 to-indigo-950 text-amber-400">
+                          <Gamepad2 size={48} aria-hidden="true" />
+                        </div>
+                        <div className="p-4">
+                          <h3 className="text-lg font-semibold text-foreground">{game.title}</h3>
+                          <p className="mt-1 text-sm text-muted-foreground">
+                            {game.missingFiles ? 'Arquivo Flash incompleto' : 'Jogar com o emulador Flash'}
+                          </p>
+                        </div>
+                      </button>
+                    ))}
+                    <button
+                      type="button"
+                      onClick={() => setSelectedEmbeddedGame({
+                        title: 'Gumball: Ghost Blast',
+                        url: 'https://games.toon-cdn.com/gumball/ghost-blast/index.html',
+                      })}
+                      className="block w-full max-w-sm overflow-hidden rounded-2xl border border-border bg-background text-left shadow-sm transition hover:border-amber-500 hover:shadow-md"
+                    >
+                      <img
+                        src="https://images.toon-cdn.com/g/25/thumb_en_6849fdc0acf71.webp"
+                        alt=""
+                        className="aspect-video w-full object-cover"
+                      />
+                      <div className="p-4">
+                        <h3 className="text-lg font-semibold text-foreground">Gumball: Ghost Blast</h3>
+                        <p className="mt-1 text-sm text-muted-foreground">Jogar dentro do site</p>
+                      </div>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setSelectedEmbeddedGame({
+                        title: 'Gumball: Splash Master',
+                        url: 'https://thisispop.com/archive/cn-gumball/',
+                      })}
+                      className="block w-full max-w-sm overflow-hidden rounded-2xl border border-border bg-background text-left shadow-sm transition hover:border-amber-500 hover:shadow-md"
+                    >
+                      <img
+                        src="https://images.toon-cdn.com/g/1440/thumb_en_6af63d1aa39af.webp"
+                        alt=""
+                        className="aspect-video w-full object-cover"
+                      />
+                      <div className="p-4">
+                        <h3 className="text-lg font-semibold text-foreground">Gumball: Splash Master</h3>
+                        <p className="mt-1 text-sm text-muted-foreground">Jogar dentro do site</p>
+                      </div>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setSelectedEmbeddedGame({
+                        title: 'Gumball: Multiverse Mayhem',
+                        url: 'https://kdata1.com/2023/06/multiversemayhem/',
+                      })}
+                      className="block w-full max-w-sm overflow-hidden rounded-2xl border border-border bg-background text-left shadow-sm transition hover:border-amber-500 hover:shadow-md"
+                    >
+                      <img
+                        src="https://images.toon-cdn.com/g/1078/thumb_en_6ae7b2fbbdc58.webp"
+                        alt=""
+                        className="aspect-video w-full object-cover"
+                      />
+                      <div className="p-4">
+                        <h3 className="text-lg font-semibold text-foreground">Gumball: Multiverse Mayhem</h3>
+                        <p className="mt-1 text-sm text-muted-foreground">Jogar dentro do site</p>
+                      </div>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setSelectedEmbeddedGame({
+                        title: "Gumball: Darwin's Yearbook",
+                        url: 'https://games.toon-cdn.com/gumball/darwins-yearbook/index.html',
+                      })}
+                      className="block w-full max-w-sm overflow-hidden rounded-2xl border border-border bg-background text-left shadow-sm transition hover:border-amber-500 hover:shadow-md"
+                    >
+                      <img
+                        src="https://images.toon-cdn.com/g/786/thumb_en_68b972f01425b.webp"
+                        alt=""
+                        className="aspect-video w-full object-cover"
+                      />
+                      <div className="p-4">
+                        <h3 className="text-lg font-semibold text-foreground">Gumball: Darwin's Yearbook</h3>
+                        <p className="mt-1 text-sm text-muted-foreground">Jogar dentro do site</p>
+                      </div>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setSelectedEmbeddedGame({
+                        title: 'Gumball: Sky Streaker',
+                        url: 'https://games.toon-cdn.com/gumball/sky-streaker/index.html',
+                      })}
+                      className="block w-full max-w-sm overflow-hidden rounded-2xl border border-border bg-background text-left shadow-sm transition hover:border-amber-500 hover:shadow-md"
+                    >
+                      <img
+                        src="https://images.toon-cdn.com/g/911/thumb_en_68bbfbb2529c2.webp"
+                        alt=""
+                        className="aspect-video w-full object-cover"
+                      />
+                      <div className="p-4">
+                        <h3 className="text-lg font-semibold text-foreground">Gumball: Sky Streaker</h3>
+                        <p className="mt-1 text-sm text-muted-foreground">Jogar dentro do site</p>
+                      </div>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setSelectedEmbeddedGame({
+                        title: 'Gumball: Water Sons',
+                        url: 'https://games.toon-cdn.com/gumball/water-sons/index.html',
+                      })}
+                      className="block w-full max-w-sm overflow-hidden rounded-2xl border border-border bg-background text-left shadow-sm transition hover:border-amber-500 hover:shadow-md"
+                    >
+                      <img
+                        src="https://images.toon-cdn.com/g/905/thumb_en_68b984638f593.webp"
+                        alt=""
+                        className="aspect-video w-full object-cover"
+                      />
+                      <div className="p-4">
+                        <h3 className="text-lg font-semibold text-foreground">Gumball: Water Sons</h3>
+                        <p className="mt-1 text-sm text-muted-foreground">Jogar dentro do site</p>
+                      </div>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setSelectedEmbeddedGame({
+                        title: 'Gumball Paintball',
+                        url: 'https://ext.minijuegosgratis.com/gumball-painball/index.html',
+                      })}
+                      className="block w-full max-w-sm overflow-hidden rounded-2xl border border-border bg-background text-left shadow-sm transition hover:border-amber-500 hover:shadow-md"
+                    >
+                      <img
+                        src="https://images.toon-cdn.com/g/1328/thumb_en_68dd0d78aa507.webp"
+                        alt=""
+                        className="aspect-video w-full object-cover"
+                      />
+                      <div className="p-4">
+                        <h3 className="text-lg font-semibold text-foreground">Gumball Paintball</h3>
+                        <p className="mt-1 text-sm text-muted-foreground">Jogar dentro do site</p>
+                      </div>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setSelectedEmbeddedGame({
+                        title: 'Gumball: The Bungee',
+                        url: 'https://games.toon-cdn.com/gumball/the-bungee/index.html',
+                      })}
+                      className="block w-full max-w-sm overflow-hidden rounded-2xl border border-border bg-background text-left shadow-sm transition hover:border-amber-500 hover:shadow-md"
+                    >
+                      <img
+                        src="https://images.toon-cdn.com/g/353/thumb_en_6849fe0183337.webp"
+                        alt=""
+                        className="aspect-video w-full object-cover"
+                      />
+                      <div className="p-4">
+                        <h3 className="text-lg font-semibold text-foreground">Gumball: The Bungee</h3>
+                        <p className="mt-1 text-sm text-muted-foreground">Jogar dentro do site</p>
+                      </div>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setSelectedEmbeddedGame({
+                        title: 'Gumball: Bro-Squad',
+                        url: 'https://games.toon-cdn.com/gumball/bro-squad/index.html',
+                      })}
+                      className="block w-full max-w-sm overflow-hidden rounded-2xl border border-border bg-background text-left shadow-sm transition hover:border-amber-500 hover:shadow-md"
+                    >
+                      <img
+                        src="https://images.toon-cdn.com/g/908/thumb_en_68b982668cc55.webp"
+                        alt=""
+                        className="aspect-video w-full object-cover"
+                      />
+                      <div className="p-4">
+                        <h3 className="text-lg font-semibold text-foreground">Gumball: Bro-Squad</h3>
+                        <p className="mt-1 text-sm text-muted-foreground">Jogar dentro do site</p>
+                      </div>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setSelectedEmbeddedGame({
+                        title: 'Gumball: Dumb Race',
+                        url: 'https://games.toon-cdn.com/gumball/dumb-race/index.html',
+                      })}
+                      className="block w-full max-w-sm overflow-hidden rounded-2xl border border-border bg-background text-left shadow-sm transition hover:border-amber-500 hover:shadow-md"
+                    >
+                      <img
+                        src="https://images.toon-cdn.com/g/1232/thumb_en_68b99eaaa1bef.webp"
+                        alt=""
+                        className="aspect-video w-full object-cover"
+                      />
+                      <div className="p-4">
+                        <h3 className="text-lg font-semibold text-foreground">Gumball: Dumb Race</h3>
+                        <p className="mt-1 text-sm text-muted-foreground">Jogar dentro do site</p>
+                      </div>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setSelectedEmbeddedGame({
+                        title: 'Gumball: Home Alone Survival',
+                        url: 'https://games.toon-cdn.com/gumball/home-alone-survival/index.html',
+                      })}
+                      className="block w-full max-w-sm overflow-hidden rounded-2xl border border-border bg-background text-left shadow-sm transition hover:border-amber-500 hover:shadow-md"
+                    >
+                      <img
+                        src="https://images.toon-cdn.com/g/721/thumb_en_68b973e569cd4.webp"
+                        alt=""
+                        className="aspect-video w-full object-cover"
+                      />
+                      <div className="p-4">
+                        <h3 className="text-lg font-semibold text-foreground">Gumball: Home Alone Survival</h3>
+                        <p className="mt-1 text-sm text-muted-foreground">Jogar dentro do site</p>
+                      </div>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setSelectedEmbeddedGame({
+                        title: 'Gumball: Tidy Up!',
+                        url: 'https://games.toon-cdn.com/gumball/tidy-up/',
+                      })}
+                      className="block w-full max-w-sm overflow-hidden rounded-2xl border border-border bg-background text-left shadow-sm transition hover:border-amber-500 hover:shadow-md"
+                    >
+                      <img
+                        src="https://images.toon-cdn.com/g/927/thumb_en_68b98df778710.webp"
+                        alt=""
+                        className="aspect-video w-full object-cover"
+                      />
+                      <div className="p-4">
+                        <h3 className="text-lg font-semibold text-foreground">Gumball: Tidy Up!</h3>
+                        <p className="mt-1 text-sm text-muted-foreground">Jogar dentro do site</p>
+                      </div>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setSelectedFlashGame({
+                        title: 'Gumball Downhill Dash',
+                        url: 'https://files.g2k.co/files/games/other1/gumball_downhill_dash/preloader.swf',
+                      })}
+                      className="block w-full max-w-sm overflow-hidden rounded-2xl border border-border bg-background text-left shadow-sm transition hover:border-amber-500 hover:shadow-md"
+                    >
+                      <div className="flex aspect-video items-center justify-center bg-gradient-to-br from-slate-900 to-indigo-950 text-amber-400">
+                        <Gamepad2 size={48} aria-hidden="true" />
+                      </div>
+                      <div className="p-4">
+                        <h3 className="text-lg font-semibold text-foreground">Gumball Downhill Dash</h3>
+                        <p className="mt-1 text-sm text-muted-foreground">Jogar com o emulador Flash</p>
+                      </div>
+                    </button>
+                    <a
+                      href="https://files.g2k.co/files/games/html5/the_gumball_games/index.html"
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="block w-full max-w-sm overflow-hidden rounded-2xl border border-border bg-background text-left shadow-sm transition hover:border-amber-500 hover:shadow-md"
+                    >
+                      <div className="flex aspect-video items-center justify-center bg-gradient-to-br from-slate-900 to-indigo-950 text-amber-400">
+                        <Gamepad2 size={48} aria-hidden="true" />
+                      </div>
+                      <div className="p-4">
+                        <h3 className="text-lg font-semibold text-foreground">The Gumball Games</h3>
+                        <p className="mt-1 text-sm text-muted-foreground">Abrir jogo em nova aba</p>
+                      </div>
+                    </a>
+                    <a
+                      href="https://files.g2k.co/files/games/html5/gumball_swing_out/index.html"
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="block w-full max-w-sm overflow-hidden rounded-2xl border border-border bg-background text-left shadow-sm transition hover:border-amber-500 hover:shadow-md"
+                    >
+                      <div className="flex aspect-video items-center justify-center bg-gradient-to-br from-slate-900 to-indigo-950 text-amber-400">
+                        <Gamepad2 size={48} aria-hidden="true" />
+                      </div>
+                      <div className="p-4">
+                        <h3 className="text-lg font-semibold text-foreground">Gumball Swing Out</h3>
+                        <p className="mt-1 text-sm text-muted-foreground">Abrir jogo em nova aba</p>
+                      </div>
+                    </a>
+                    <button
+                      type="button"
+                      onClick={() => setSelectedEmbeddedGame({
+                        title: 'Gumball Donkey Dash',
+                        url: 'https://archive.org/embed/gumball-donkey-dash_202409',
+                      })}
+                      className="block w-full max-w-sm overflow-hidden rounded-2xl border border-border bg-background text-left shadow-sm transition hover:border-amber-500 hover:shadow-md"
+                    >
+                      <img
+                        src="https://archive.org/services/img/gumball-donkey-dash_202409"
+                        alt=""
+                        className="aspect-video w-full object-cover"
+                      />
+                      <div className="p-4">
+                        <h3 className="text-lg font-semibold text-foreground">Gumball Donkey Dash</h3>
+                        <p className="mt-1 text-sm text-muted-foreground">Jogar dentro do site</p>
+                      </div>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setSelectedEmbeddedGame({
+                        title: 'Hard Hat Hustle',
+                        url: 'https://archive.org/embed/hard-hat-hustle',
+                      })}
+                      className="block w-full max-w-sm overflow-hidden rounded-2xl border border-border bg-background text-left shadow-sm transition hover:border-amber-500 hover:shadow-md"
+                    >
+                      <img
+                        src="https://archive.org/services/img/hard-hat-hustle"
+                        alt=""
+                        className="aspect-video w-full object-cover"
+                      />
+                      <div className="p-4">
+                        <h3 className="text-lg font-semibold text-foreground">Hard Hat Hustle</h3>
+                        <p className="mt-1 text-sm text-muted-foreground">Jogar dentro do site</p>
+                      </div>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setSelectedEmbeddedGame({
+                        title: 'The Amazing World of Gumball: Battle Bowlers',
+                        url: 'https://archive.org/embed/the-amazing-world-of-gumball-battle-bowlers',
+                      })}
+                      className="block w-full max-w-sm overflow-hidden rounded-2xl border border-border bg-background text-left shadow-sm transition hover:border-amber-500 hover:shadow-md"
+                    >
+                      <img
+                        src="https://archive.org/services/img/the-amazing-world-of-gumball-battle-bowlers"
+                        alt=""
+                        className="aspect-video w-full object-cover"
+                      />
+                      <div className="p-4">
+                        <h3 className="text-lg font-semibold text-foreground">The Amazing World of Gumball: Battle Bowlers</h3>
+                        <p className="mt-1 text-sm text-muted-foreground">Jogar dentro do site</p>
+                      </div>
+                    </button>
+                  </div>
+                  <Dialog open={selectedFlashGame !== null} onOpenChange={open => {
+                    if (!open) setSelectedFlashGame(null);
+                  }}>
+                    <DialogContent className="w-[calc(100vw-2rem)] max-w-5xl">
+                      <DialogHeader>
+                        <DialogTitle>{selectedFlashGame?.title}</DialogTitle>
+                        <DialogDescription>
+                          {selectedFlashGame?.missingFiles
+                            ? 'Este SWF precisa de arquivos auxiliares que não foram enviados.'
+                            : 'Emulação Flash pelo Ruffle.'}
+                        </DialogDescription>
+                      </DialogHeader>
+                      {selectedFlashGame && (
+                        selectedFlashGame.missingFiles ? (
+                          <div role="alert" className="rounded-lg border border-amber-500/50 bg-amber-500/10 p-4 text-sm">
+                            <p>Para iniciar o jogo, envie também estes arquivos:</p>
+                            <ul className="mt-2 list-inside list-disc">
+                              {selectedFlashGame.missingFiles.map(file => <li key={file}>{file}</li>)}
+                            </ul>
+                          </div>
+                        ) : (
+                          <RufflePlayer
+                            key={selectedFlashGame.url}
+                            source={selectedFlashGame.url}
+                            title={selectedFlashGame.title}
+                          />
+                        )
+                      )}
+                    </DialogContent>
+                  </Dialog>
+                  <Dialog open={selectedEmbeddedGame !== null} onOpenChange={open => {
+                    if (!open) setSelectedEmbeddedGame(null);
+                  }}>
+                    <DialogContent className="w-[calc(100vw-2rem)] max-w-5xl">
+                      <DialogHeader>
+                        <DialogTitle>{selectedEmbeddedGame?.title}</DialogTitle>
+                        <DialogDescription>Jogo carregado dentro do StreamFlow.</DialogDescription>
+                      </DialogHeader>
+                      {selectedEmbeddedGame && (
+                        <iframe
+                          key={selectedEmbeddedGame.url}
+                          src={selectedEmbeddedGame.url}
+                          title={selectedEmbeddedGame.title}
+                          allow="autoplay; fullscreen; picture-in-picture"
+                          allowFullScreen
+                          className="aspect-video w-full border-0 bg-black"
+                        />
+                      )}
+                    </DialogContent>
+                  </Dialog>
+                </section>
+              )}
+
+              {currentPage === 'tv' && (
+                <section className="mx-4 my-8 rounded-3xl border border-border bg-card p-6 shadow-sm md:mx-8 md:p-10">
+                  <div className="flex flex-wrap items-center justify-between gap-6">
+                    <div>
+                      <p className="mb-2 text-sm font-semibold uppercase tracking-[0.2em] text-red-500">StreamFlow</p>
+                      <h2 className="text-3xl font-bold text-foreground">
+                        {selectedTvChannel ? `TV · ${selectedTvChannel.name}` : 'Canais de TV'}
+                      </h2>
+                      <p className="mt-2 max-w-xl text-muted-foreground">
+                        Escolha um canal para assistir episódios aleatórios. Especiais e séries derivadas ficam junto ao canal principal.
+                      </p>
+                    </div>
+                    {selectedTvChannel && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setTvChannelId(null);
+                          setIsTvPlayerVisible(false);
+                          setIsTvBackgroundActive(false);
+                          setSelectedVideo(null);
+                        }}
+                        className="rounded-full bg-red-600 px-6 py-3 font-semibold text-white shadow transition hover:bg-red-700"
+                      >
+                        Escolher canal
+                      </button>
+                    )}
+                  </div>
+                  <div className="mt-8 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+                    {tvChannels.map(channel => {
+                      const channelEpisodeCount = mockVideos.filter(video =>
+                        channel.categoryIds.includes(video.categoryId) && isTvEpisodeAllowed(video),
+                      ).length;
+                      return (
+                        <button
+                          key={channel.id}
+                          type="button"
+                          onClick={() => handleTvSelect(channel.id)}
+                          className={`rounded-2xl border p-5 text-left transition hover:border-red-400 hover:shadow-md ${
+                            tvChannelId === channel.id
+                              ? 'border-red-500 bg-red-50 dark:bg-red-950/30'
+                              : 'border-border bg-background'
+                          }`}
+                        >
+                          <span className="text-lg font-semibold text-foreground">{channel.name}</span>
+                          <span className="mt-2 block text-sm text-muted-foreground">
+                            {channelEpisodeCount} episódios · Sintonizar
+                          </span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                  {tvPausedVideo && (
+                    <div className="mt-8 flex flex-col gap-5 border-t border-border pt-6 sm:flex-row sm:items-center">
+                      <img
+                        src={tvPausedVideo.externalThumbnail}
+                        alt=""
+                        className="aspect-video w-full rounded-2xl bg-slate-950 object-cover sm:w-64"
+                      />
+                      <div>
+                        <p className="text-sm text-muted-foreground">Na programação</p>
+                        <h3 className="mt-1 text-xl font-semibold text-foreground">{tvPausedVideo.title}</h3>
+                        <p className="mt-1 text-sm text-muted-foreground">{tvPausedVideo.category}</p>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            if (tvChannelId) {
+                              setCurrentPage('tv');
+                              setIsTvPlayerVisible(true);
+                            }
+                          }}
+                          className="mt-4 rounded-full border border-border px-5 py-2 font-medium text-foreground transition hover:bg-accent"
+                        >
+                          Continuar assistindo
+                        </button>
+                      </div>
+                    </div>
+                  )}
+                </section>
+              )}
+
               {currentPage === 'search' && (
                 <SearchPage
-                  videos={mockVideos}
+                  videos={mockVideos.filter(isCatalogVideoVisible)}
                   series={topCategories.map(category => ({
                     id: category.id,
                     name: category.name,
@@ -2704,7 +4446,7 @@ const Index = () => {
 
               {currentPage === 'favorites' && (
                 <FavoritesPage
-                  videos={mockVideos.filter(v => favorites.includes(v.id))}
+                  videos={mockVideos.filter(v => isCatalogVideoVisible(v) && favorites.includes(v.id))}
                   onVideoSelect={handleVideoSelect}
                   favorites={favorites}
                   onToggleFavorite={toggleFavorite}

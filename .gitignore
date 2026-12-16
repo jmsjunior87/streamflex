@@ -23,3 +23,5 @@ dist-ssr
 *.sln
 *.sw?
 public/videos/
+public/ruffle/
+!public/games/gumball/gumball-game-spots.swf
