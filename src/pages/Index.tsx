@@ -30,9 +30,20 @@ const NICKELODEON_COLLECTION_COVER = 'https://drive.google.com/thumbnail?id=1vXK
 const GLITCH_COLLECTION_COVER = 'https://drive.google.com/thumbnail?id=1-BVWPI1vYTRXt_KnvtdsS56k08ZzwBvS&sz=w1600';
 const GUMBALL_CHRONICLES_CATEGORY_ID = 'As Crônicas de Gumball';
 const GUMBALL_CHRONICLES_SEASON_1_ID = `${GUMBALL_CHRONICLES_CATEGORY_ID} - Temporada 1`;
-const GUMBALL_CHRONICLES_CATALOG_COVER = 'https://drive.google.com/thumbnail?id=1zGyX-fPtZenYS3hdOcQmuMl3sRIYWlIX&sz=w1600';
-const GUMBALL_CHRONICLES_HERO_COVER = 'https://drive.google.com/thumbnail?id=1aBRNB3GI5X4d7fF2iFnXKxiYQe0K14PJ&sz=w1600';
-const HIDDEN_CATALOG_CATEGORY_IDS = new Set([GUMBALL_CHRONICLES_CATEGORY_ID]);
+const GUMBALL_CHRONICLES_CATALOG_COVER = 'https://drive.google.com/thumbnail?id=1jDBiAJ-QMOy1jToqmZLYkQmWWrtn9uhc&sz=w1600';
+const GUMBALL_CHRONICLES_HERO_COVER = 'https://drive.google.com/thumbnail?id=1zGyX-fPtZenYS3hdOcQmuMl3sRIYWlIX&sz=w1600';
+const GUMBALL_CHRONICLES_LOGO = 'https://drive.google.com/thumbnail?id=1aBRNB3GI5X4d7fF2iFnXKxiYQe0K14PJ&sz=w800';
+const GUMBALL_CHRONICLES_EPISODES = [
+  [1, 'Dia das Mães', 'https://pomf2.lain.la/f/22nxyips.mp4'],
+  [2, 'O Mais Procurado de Elmore', 'https://pomf2.lain.la/f/uru8v6es.mp4'],
+  [3, 'A Maldição de Elmore', 'https://pomf2.lain.la/f/x0xprmvy.mp4'],
+  [4, 'Vote Gumball... e Penny?', 'https://pomf2.lain.la/f/7unfrtck.mp4'],
+  [5, 'Vote Gumball... e Leslie?', 'https://pomf2.lain.la/f/236o7g4n.mp4'],
+  [6, 'Vote Gumball... e Boberto?', 'https://pomf2.lain.la/f/8a6p33d5.mp4'],
+  [7, 'Vote Gumball... e Alguém?', 'https://pomf2.lain.la/f/h862a162.mp4'],
+  [8, 'Herança Ancestral', 'https://pomf2.lain.la/f/33yuunw9.mp4'],
+] as const;
+const HIDDEN_CATALOG_CATEGORY_IDS = new Set<string>();
 const isCatalogVideoVisible = (video: Video) =>
   !HIDDEN_CATALOG_CATEGORY_IDS.has(video.categoryId ?? '');
 const CARTOON_NETWORK_SERIES = [
@@ -66,7 +77,7 @@ const STRANGE_GUMBALL_SEASON_1_EPISODES = [
   [5, 'As Bundas', 'https://pomf2.lain.la/f/e478ym5l.mp4'],
   [6, 'O Tráfego', 'https://pomf2.lain.la/f/06i9ry5h.mp4'],
   [7, 'O Astrológico', 'https://pomf2.lain.la/f/jobriemo.mp4'],
-  [8, 'O Líder de Torcida', 'https://pomf2.lain.la/f/iuclpzpi.mp4'],
+  [8, 'A Líder de Torcida', 'https://pomf2.lain.la/f/iuclpzpi.mp4'],
   [9, 'A Chata', 'https://pomf2.lain.la/f/7cqan3fi.mp4'],
   [10, 'A Professora', 'https://pomf2.lain.la/f/5yxaeewp.mp4'],
   [11, 'O Aplicativo', 'https://pomf2.lain.la/f/xbtrt728.mp4'],
@@ -81,16 +92,17 @@ const STRANGE_GUMBALL_SEASON_1_EPISODES = [
   [20, 'O Amadain', 'https://pomf2.lain.la/f/q74rhxqx.mp4'],
 ] as const;
 const STRANGE_GUMBALL_SEASON_2_EPISODES = [
-  ['01', 'https://pomf2.lain.la/f/45iq5x0f.mp4'],
-  ['02', 'https://pomf2.lain.la/f/k22r95lj.mp4'],
-  ['03', 'https://pomf2.lain.la/f/ee4p3io6.mp4'],
-  ['04', 'https://pomf2.lain.la/f/lxvhw8xv.mp4'],
-  ['05', 'https://pomf2.lain.la/f/pap29dd3.mp4'],
-  ['06', 'https://pomf2.lain.la/f/odu1xry0.mp4'],
-  ['07', 'https://pomf2.lain.la/f/7rx9um2n.mp4'],
-  ['08', 'https://pomf2.lain.la/f/ej98q827.mp4'],
-  ['09', 'https://pomf2.lain.la/f/i9bmfkne.mp4'],
-  ['10', 'https://pomf2.lain.la/f/9htr0tev.mp4'],
+  ['01', 'A Reescrita', 'https://pomf2.lain.la/f/pap29dd3.mp4'],
+  ['02', 'A Desinscrita', 'https://pomf2.lain.la/f/45iq5x0f.mp4'],
+  ['03', 'O Convite Pra Festa Da Escola', 'https://pomf2.lain.la/f/k22r95lj.mp4'],
+  ['04', 'O Trompete', 'https://pomf2.lain.la/f/ee4p3io6.mp4'],
+  ['05', 'A Síntese', 'https://pomf2.lain.la/f/lxvhw8xv.mp4'],
+  ['06', 'O Placar', 'https://pomf2.lain.la/f/odu1xry0.mp4'],
+  ['07', 'O Diário', 'https://pomf2.lain.la/f/7rx9um2n.mp4'],
+  ['08', 'A Punição', 'https://pomf2.lain.la/f/ej98q827.mp4'],
+  ['09', 'O Esculacho', 'https://pomf2.lain.la/f/i9bmfkne.mp4'],
+  ['10', 'A Invocação', 'https://pomf2.lain.la/f/9htr0tev.mp4'],
+  ['11', 'O Natal Baratinho', 'https://pomf2.lain.la/f/rlw1s85g.mp4'],
 ] as const;
 const DIGITAL_CIRCUS_SIDESHOW_CATEGORY_ID = 'Digital Circus: Sideshow';
 const DIGITAL_CIRCUS_SIDESHOW_SEASON_1_ID = `${DIGITAL_CIRCUS_SIDESHOW_CATEGORY_ID} - Temporada 1`;
@@ -197,6 +209,12 @@ const TURMA_BATATINHA_CATEGORY_ID = 'Turma da Batatinha';
 const TURMA_BATATINHA_SEASON_1_ID = `${TURMA_BATATINHA_CATEGORY_ID} - Temporada 1`;
 const TURMA_BATATINHA_SEASON_2_ID = `${TURMA_BATATINHA_CATEGORY_ID} - Temporada 2`;
 const TURMA_BATATINHA_SEASON_3_ID = `${TURMA_BATATINHA_CATEGORY_ID} - Temporada 3`;
+const TURMA_BATATINHA_CONFLICTS_CATEGORY_ID = 'Turma da Batatinha: Tempos de Conflitos';
+const TURMA_BATATINHA_CONFLICTS_SEASON_1_ID = `${TURMA_BATATINHA_CONFLICTS_CATEGORY_ID} - Temporada 1`;
+const TURMA_BATATINHA_CONFLICTS_SEASON_2_ID = `${TURMA_BATATINHA_CONFLICTS_CATEGORY_ID} - Temporada 2`;
+const TURMA_BATATINHA_CONFLICTS_LOGO = 'https://drive.google.com/thumbnail?id=1svOH8T9dbr_gLlNuUGfxR5NCn6hkyzC3&sz=w800';
+const TURMA_BATATINHA_CONFLICTS_CATALOG_COVER = 'https://drive.google.com/thumbnail?id=1yn9uMbg2DScLXHxV1HLebajXlF_9ni4Q&sz=w1600';
+const TURMA_BATATINHA_CONFLICTS_HERO_COVER = 'https://drive.google.com/thumbnail?id=1zpwdLk1Qzx6JEJs0zI7VhHx6sfJ50fJW&sz=w1600';
 const TURMA_BATATINHA_SEASONS = [
   {
     id: TURMA_BATATINHA_SEASON_1_ID,
@@ -2289,12 +2307,12 @@ const initialMockVideos: Video[] = [
     };
 }),
 
-...STRANGE_GUMBALL_SEASON_2_EPISODES.map(([episodeNumber, videoUrl]) => {
+...STRANGE_GUMBALL_SEASON_2_EPISODES.map(([episodeNumber, title, videoUrl]) => {
     const paddedEpisodeNumber = episodeNumber.padStart(2, '0');
     return {
       id: `strange-gumball-s02e${paddedEpisodeNumber}`,
-      title: `Episódio ${Number(episodeNumber)}`,
-      externalThumbnail: 'https://drive.google.com/thumbnail?id=1iEvm1sMgYHO20bylR0nrnO-eyzT8LIwF&sz=w1600',
+      title,
+      externalThumbnail: `${import.meta.env.BASE_URL}thumbnails/strange-gumball-s02e${paddedEpisodeNumber}.jpg`,
       duration: '11:00',
       ageRating: 'L',
       categoryId: STRANGE_GUMBALL_CATEGORY_ID,
@@ -2408,6 +2426,40 @@ const initialMockVideos: Video[] = [
   })),
 ),
 
+...([
+  ['yCavVUsSg3I', 'A DOCE VERDADE', TURMA_BATATINHA_CONFLICTS_SEASON_1_ID],
+  ['vNeWxj1rLUg', 'A DOCE VERDADE! - Parte 2', TURMA_BATATINHA_CONFLICTS_SEASON_1_ID],
+] as const).map(([youtubeId, title, subcategoryId], index) => ({
+  id: `yt-turma-batatinha-conflitos-s01e${String(index + 1).padStart(2, '0')}`,
+  title,
+  externalThumbnail: `https://img.youtube.com/vi/${youtubeId}/hqdefault.jpg`,
+  duration: '--:--',
+  ageRating: '10',
+  categoryId: TURMA_BATATINHA_CONFLICTS_CATEGORY_ID,
+  subcategoryId,
+  category: TURMA_BATATINHA_CONFLICTS_CATEGORY_ID,
+  description: '',
+  videoUrl: `https://www.youtube.com/watch?v=${youtubeId}`,
+  youtubeId,
+})),
+
+...([
+  ['pu49usWjg28', 'O RETORNO', TURMA_BATATINHA_CONFLICTS_SEASON_2_ID],
+  ['m78aL-CCYSo', 'CONSEQUÊNCIAS', TURMA_BATATINHA_CONFLICTS_SEASON_2_ID],
+] as const).map(([youtubeId, title, subcategoryId], index) => ({
+  id: `yt-turma-batatinha-conflitos-s02e${String(index + 1).padStart(2, '0')}`,
+  title,
+  externalThumbnail: `https://img.youtube.com/vi/${youtubeId}/hqdefault.jpg`,
+  duration: '--:--',
+  ageRating: '10',
+  categoryId: TURMA_BATATINHA_CONFLICTS_CATEGORY_ID,
+  subcategoryId,
+  category: TURMA_BATATINHA_CONFLICTS_CATEGORY_ID,
+  description: '',
+  videoUrl: `https://www.youtube.com/watch?v=${youtubeId}`,
+  youtubeId,
+})),
+
 ...UNDER_UNDERGROUNDS_SEASON_1_EPISODES.map(([youtubeId, title], index) => {
   const episodeNumber = String(index + 1).padStart(2, '0');
   return {
@@ -2439,18 +2491,18 @@ const initialMockVideos: Video[] = [
   youtubeId,
 })),
 
-{
-  id: 'gdrive-gumball-chronicles-s01e01',
-  title: GUMBALL_CHRONICLES_CATEGORY_ID,
-  externalThumbnail: GUMBALL_CHRONICLES_CATALOG_COVER,
+...GUMBALL_CHRONICLES_EPISODES.map(([episodeNumber, title, videoUrl]) => ({
+  id: `lain-gumball-chronicles-s01e${String(episodeNumber).padStart(2, '0')}`,
+  title,
+  externalThumbnail: `${import.meta.env.BASE_URL}thumbnails/gumball-chronicles-s01e${String(episodeNumber).padStart(2, '0')}.jpg`,
   duration: '--:--',
   ageRating: 'L',
   categoryId: GUMBALL_CHRONICLES_CATEGORY_ID,
   subcategoryId: GUMBALL_CHRONICLES_SEASON_1_ID,
   category: GUMBALL_CHRONICLES_CATEGORY_ID,
   description: '',
-  videoUrl: 'https://drive.google.com/file/d/1jDBiAJ-QMOy1jToqmZLYkQmWWrtn9uhc/view?usp=drive_link',
-},
+  videoUrl,
+})),
 
 ].map(video => {
   const season3Episode = video.id.match(/^archive-gumball-s03e(\d{2})$/)?.[1];
@@ -2481,6 +2533,9 @@ const CATEGORIES: Category[] = [
   { id: TURMA_BATATINHA_SEASON_1_ID, name: TURMA_BATATINHA_SEASON_1_ID, parentId: TURMA_BATATINHA_CATEGORY_ID },
   { id: TURMA_BATATINHA_SEASON_2_ID, name: TURMA_BATATINHA_SEASON_2_ID, parentId: TURMA_BATATINHA_CATEGORY_ID },
   { id: TURMA_BATATINHA_SEASON_3_ID, name: TURMA_BATATINHA_SEASON_3_ID, parentId: TURMA_BATATINHA_CATEGORY_ID },
+  { id: TURMA_BATATINHA_CONFLICTS_CATEGORY_ID, name: TURMA_BATATINHA_CONFLICTS_CATEGORY_ID },
+  { id: TURMA_BATATINHA_CONFLICTS_SEASON_1_ID, name: 'Temporada 1', parentId: TURMA_BATATINHA_CONFLICTS_CATEGORY_ID },
+  { id: TURMA_BATATINHA_CONFLICTS_SEASON_2_ID, name: 'Temporada 2', parentId: TURMA_BATATINHA_CONFLICTS_CATEGORY_ID },
   { id: MUNDO_TORAJO_CATEGORY_ID, name: MUNDO_TORAJO_CATEGORY_ID },
   { id: MUNDO_TORAJO_SEASON_3_ID, name: MUNDO_TORAJO_SEASON_3_ID, parentId: MUNDO_TORAJO_CATEGORY_ID },
   { id: MUNDO_TORAJO_SEASON_4_ID, name: MUNDO_TORAJO_SEASON_4_ID, parentId: MUNDO_TORAJO_CATEGORY_ID },
@@ -2552,6 +2607,7 @@ const CATEGORY_COVER_IMAGES: Record<string, string> = {
   [DARWIN_YEARBOOK_CATEGORY_ID]: 'https://drive.google.com/thumbnail?id=10MQtdBZv7nNHxFHADJEO0GP4xSbKAhXn&sz=w1600',
   [UNDER_UNDERGROUNDS_CATEGORY_ID]: 'https://drive.google.com/thumbnail?id=14OBt-aOgdbC3FLb1WOJhtZpkJuLrewTX&sz=w1600',
   [TURMA_BATATINHA_CATEGORY_ID]: 'https://drive.google.com/thumbnail?id=1ZZwhUqaUDeX_y7ZqgAC1WzmbMPadSMlQ&sz=w1600',
+  [TURMA_BATATINHA_CONFLICTS_CATEGORY_ID]: TURMA_BATATINHA_CONFLICTS_CATALOG_COVER,
   [MUNDO_TORAJO_CATEGORY_ID]: 'https://drive.google.com/thumbnail?id=1HpMaWA5avxOIKlOHwWWTciBM0_zwkLa2&sz=w1600',
   [CARTOON_NETWORK_COLLECTION_ID]: 'https://drive.google.com/thumbnail?id=1sJJiBwPBQDLSaujOizxdAR3NaSoaFIg_&sz=w1600',
   Oswaldo: 'https://drive.google.com/thumbnail?id=1CW_gy5bu7c_ISjByRK-fDTeDvdzRUuHV&sz=w1600',
@@ -2570,6 +2626,7 @@ const SERIES_HERO_IMAGES: Record<string, string> = {
   [DARWIN_YEARBOOK_CATEGORY_ID]: 'https://drive.google.com/thumbnail?id=1OHisSUUPA6EtEJIyGJR6gExLBq4v2NIf&sz=w1600',
   [UNDER_UNDERGROUNDS_CATEGORY_ID]: 'https://drive.google.com/thumbnail?id=1o57G1kbD6TzOXmwqZaK1s9nn-sJm639n&sz=w1600',
   [TURMA_BATATINHA_CATEGORY_ID]: 'https://drive.google.com/thumbnail?id=1bFTpilINM0c6tsUUyMHs-z8wl2TvJZZ7&sz=w1600',
+  [TURMA_BATATINHA_CONFLICTS_CATEGORY_ID]: TURMA_BATATINHA_CONFLICTS_HERO_COVER,
   [MUNDO_TORAJO_CATEGORY_ID]: 'https://drive.google.com/thumbnail?id=120qZBGmwhEjDYYKz4eKBOa6VGlCeNizm&sz=w1600',
   Oswaldo: 'https://drive.google.com/thumbnail?id=1GGr5aBkqasMKH5h1JDHuSANzTC27Ps7Z&sz=w1600',
   [STRANGE_GUMBALL_CATEGORY_ID]: 'https://drive.google.com/thumbnail?id=1pAjgScj7ayJ1zW6yXIO5RoagXxtyCb_S&sz=w1600',
@@ -2587,12 +2644,14 @@ const CATEGORY_LOGOS: Record<string, string> = {
   [DARWIN_YEARBOOK_CATEGORY_ID]: 'https://drive.google.com/thumbnail?id=1BXTG55tKrNwdzTJDe8LqV_TK9x0ooboT&sz=w800',
   [UNDER_UNDERGROUNDS_CATEGORY_ID]: 'https://drive.google.com/thumbnail?id=1RCcb_O-q2ghDthVkpJAJBk-odVjRWBMS&sz=w800',
   [TURMA_BATATINHA_CATEGORY_ID]: 'https://drive.google.com/thumbnail?id=1EtrztwcBvRkz3Sk71CMNcutELLGWKh57&sz=w800',
+  [TURMA_BATATINHA_CONFLICTS_CATEGORY_ID]: TURMA_BATATINHA_CONFLICTS_LOGO,
   [MUNDO_TORAJO_CATEGORY_ID]: 'https://drive.google.com/thumbnail?id=1G0duZ66TduGunJbxcN7R15Mc2FnN3eIT&sz=w800',
   Oswaldo: 'https://drive.google.com/thumbnail?id=159TFW1Lub9nqMFDU_ZQR_Q9iu6FQCVdO&sz=w800',
   [STRANGE_GUMBALL_CATEGORY_ID]: 'https://drive.google.com/thumbnail?id=1pnXDOMqtG4ZVYrY6plWztDa5DDFJ1jQe&sz=w800',
   [ZICA_CATEGORY_ID]: 'https://drive.google.com/thumbnail?id=14Jg1jjDTMDuYS6m5T7Gt1RRtCt9nUlPg&sz=w800',
   'O Incrível Circo Digital': 'https://drive.google.com/thumbnail?id=1cM73JzJYpw7-hVBEqW--A5NpQpSbm-uD&sz=w800',
   'O Incrível Mundo de Gumball': 'https://drive.google.com/thumbnail?id=1DNYvdJoX-o2cVg-YpmCyWZJbS0WIGFZ3&sz=w800',
+  [GUMBALL_CHRONICLES_CATEGORY_ID]: GUMBALL_CHRONICLES_LOGO,
   [TURMA_DA_MONICA_CATEGORY_ID]: 'https://drive.google.com/thumbnail?id=1unQbqtLRoS4UzhfTsPjEECvz69MgPkf6&sz=w800',
 };
 
@@ -2770,12 +2829,27 @@ const Index = () => {
     {
       id: 'gumball-channel',
       name: 'O Incrível Mundo de Gumball',
-      categoryIds: [GUMBALL_CATEGORY_ID, STRANGE_GUMBALL_CATEGORY_ID, DARWIN_YEARBOOK_CATEGORY_ID],
+      categoryIds: [
+        GUMBALL_CATEGORY_ID,
+        STRANGE_GUMBALL_CATEGORY_ID,
+        DARWIN_YEARBOOK_CATEGORY_ID,
+        GUMBALL_CHRONICLES_CATEGORY_ID,
+      ],
     },
     {
       id: 'digital-circus-channel',
       name: 'O Incrível Circo Digital',
       categoryIds: [DIGITAL_CIRCUS_CATEGORY_ID, DIGITAL_CIRCUS_SIDESHOW_CATEGORY_ID],
+    },
+    {
+      id: 'turma-batatinha-channel',
+      name: TURMA_BATATINHA_CATEGORY_ID,
+      categoryIds: [TURMA_BATATINHA_CATEGORY_ID, TURMA_BATATINHA_CONFLICTS_CATEGORY_ID],
+    },
+    {
+      id: 'under-undergrounds-channel',
+      name: UNDER_UNDERGROUNDS_CATEGORY_ID,
+      categoryIds: [UNDER_UNDERGROUNDS_CATEGORY_ID, UNDER_CHIBI_CATEGORY_ID],
     },
   ];
   const groupedCategoryIds = new Set(groupedTvChannels.flatMap(channel => channel.categoryIds));
@@ -3743,7 +3817,7 @@ const Index = () => {
                             {isMovieCategory ? 'Assistir filme' : 'Assistir primeiro episódio'}
                           </button>
                         )}
-                        {(selectedCategoryId === GUMBALL_CATEGORY_ID || selectedCategoryId === ZICA_CATEGORY_ID || selectedCategoryId === MUNDO_TORAJO_CATEGORY_ID || selectedCategoryId === OSWALDO_CATEGORY_ID || selectedCategoryId === TURMA_BATATINHA_CATEGORY_ID) && selectedSubcategoryId && (
+                        {subcategories.length > 1 && selectedSubcategoryId && (
                           <div className="relative">
                             <button
                               type="button"

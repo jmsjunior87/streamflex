@@ -13,7 +13,7 @@
     "build:dev": "vite build --mode development",
     "lint": "eslint .",
     "preview": "vite preview",
-    "start": "node server.js",
+    "start": "npm run build && node server.js",
     "deploy": "npm run build && gh-pages -d dist"
   },
   "dependencies": {
