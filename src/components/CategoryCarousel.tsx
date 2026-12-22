@@ -68,6 +68,8 @@ export const CategoryCarousel = ({
             >
               <div className="relative aspect-video rounded-2xl overflow-hidden bg-slate-950 shadow-lg group-hover:shadow-xl transition-all transform group-hover:scale-105">
                 <img
+                  loading="lazy"
+                  decoding="async"
                   src={video.externalThumbnail}
                   alt={video.title}
                   onError={(event) => {

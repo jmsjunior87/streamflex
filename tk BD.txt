@@ -1,0 +1,1 @@
+libsql://banco-de-dados-site-gumball.aws-sa-east-1.turso.io

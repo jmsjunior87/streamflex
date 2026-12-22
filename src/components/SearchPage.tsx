@@ -2,6 +2,7 @@
 import { useState } from 'react';
 import { Heart, Clock, Search } from 'lucide-react';
 import { getAgeRatingClassName, getFallbackThumbnailUrl, updateImageContainerAspectRatio } from '@/lib/utils';
+import { ImdbRating } from '@/components/ImdbRating';
 
 interface Video {
   id: string;
@@ -21,6 +22,7 @@ interface SearchSeries {
   name: string;
   externalThumbnail: string;
   contentType?: 'series' | 'movie';
+  imdbRating?: string;
 }
 
 interface SearchPageProps {
@@ -136,6 +138,8 @@ export const SearchPage = ({
                   >
                     <div className="relative mb-3 aspect-video overflow-hidden rounded-2xl border border-gray-200 bg-slate-950 shadow-lg transition-all group-hover:scale-105 group-hover:border-blue-400 group-hover:shadow-xl dark:border-slate-700 dark:group-hover:border-blue-500">
                       <img
+                        loading="lazy"
+                        decoding="async"
                         src={item.externalThumbnail}
                         alt={item.name}
                         onLoad={(event) => updateImageContainerAspectRatio(event.currentTarget)}
@@ -156,6 +160,9 @@ export const SearchPage = ({
                     <h4 className="line-clamp-2 text-lg font-semibold text-foreground transition-colors group-hover:text-blue-600 dark:group-hover:text-blue-400">
                       {item.name}
                     </h4>
+                    {item.imdbRating && (
+                      <ImdbRating rating={item.imdbRating} className="mt-2" />
+                    )}
                   </button>
                 ))}
               </div>
@@ -174,6 +181,8 @@ export const SearchPage = ({
                   >
                     <div className="relative mb-3 aspect-video overflow-hidden rounded-2xl border border-gray-200 bg-slate-950 shadow-lg transition-all group-hover:scale-105 group-hover:border-blue-400 group-hover:shadow-xl dark:border-slate-700 dark:group-hover:border-blue-500">
                       <img
+                        loading="lazy"
+                        decoding="async"
                         src={video.externalThumbnail}
                         alt={video.title}
                         onLoad={(event) => updateImageContainerAspectRatio(event.currentTarget)}

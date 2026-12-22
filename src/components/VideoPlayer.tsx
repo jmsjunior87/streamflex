@@ -1196,7 +1196,7 @@ export const VideoPlayer: React.FC<VideoPlayerProps> = ({
     youtubePlayerRef.current?.setVolume(Math.round(volume * 100));
   }, [volume, isMuted, forceMuted]);
 
-  const handlePlayPause = async () => {
+  const handlePlayPause = useCallback(async () => {
     if (isVimeoVideo) {
       const player = vimeoPlayerRef.current;
       if (!player) return;
@@ -1221,7 +1221,26 @@ export const VideoPlayer: React.FC<VideoPlayerProps> = ({
 
     if (isPlaying) el.pause();
     else await el.play().catch(() => {});
-  };
+  }, [isVimeoVideo, isYouTubeVideo, isPlaying]);
+
+  useEffect(() => {
+    const handleSpacebar = (event: KeyboardEvent) => {
+      if (event.code !== 'Space' || event.repeat || event.altKey || event.ctrlKey || event.metaKey) return;
+      if (isTvMode && !isTvForeground) return;
+
+      const target = event.target;
+      if (target instanceof HTMLElement && (
+        target.isContentEditable ||
+        ['INPUT', 'TEXTAREA', 'SELECT', 'BUTTON', 'A'].includes(target.tagName)
+      )) return;
+
+      event.preventDefault();
+      void handlePlayPause();
+    };
+
+    window.addEventListener('keydown', handleSpacebar);
+    return () => window.removeEventListener('keydown', handleSpacebar);
+  }, [handlePlayPause, isTvMode, isTvForeground]);
 
   const handleClose = () => {
     let positionSeconds = currentTime;

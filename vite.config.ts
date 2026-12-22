@@ -18,6 +18,10 @@ export default defineConfig(({ mode }) => ({
 
   resolve: {
     alias: {
+      // Read one icon bundle during development, keeping production tree-shaking.
+      ...(mode === "development" ? {
+        "lucide-react": path.resolve(__dirname, "node_modules/lucide-react/dist/cjs/lucide-react.js"),
+      } : {}),
       "@": path.resolve(__dirname, "./src"),
     },
   },

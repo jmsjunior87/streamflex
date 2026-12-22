@@ -66,6 +66,8 @@ export const FavoritesPage = ({
             >
               <div className="relative rounded-2xl overflow-hidden shadow-lg group-hover:shadow-xl transition-all transform group-hover:scale-105 mb-3">
                 <img
+                  loading="lazy"
+                  decoding="async"
                   src={video.externalThumbnail}
                   alt={video.title}
                   onError={(event) => {

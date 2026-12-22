@@ -21,18 +21,25 @@ import { Video } from '@/types/Video';
 import { Category } from '@/types/Category';
 import { updateImageContainerAspectRatio } from '@/lib/utils';
 import { RufflePlayer } from '@/components/RufflePlayer';
+import { ImdbRating } from '@/components/ImdbRating';
 
 const TURMA_DA_MONICA_CATEGORY_ID = 'Turma da Mônica';
 const TURMA_DA_MONICA_MOVIE_TITLE = 'Turma da Mônica: Uma Aventura no Tempo';
 const CARTOON_NETWORK_COLLECTION_ID = 'Séries do Cartoon Network';
 const NICKELODEON_COLLECTION_ID = 'Séries da Nickelodeon';
-const NICKELODEON_COLLECTION_COVER = 'https://drive.google.com/thumbnail?id=1vXK48c339c4evfZjVvDhbP81rolomkv9&sz=w1600';
-const GLITCH_COLLECTION_COVER = 'https://drive.google.com/thumbnail?id=1-BVWPI1vYTRXt_KnvtdsS56k08ZzwBvS&sz=w1600';
+const NICKELODEON_COLLECTION_COVER = 'https://drive.google.com/thumbnail?id=1vXK48c339c4evfZjVvDhbP81rolomkv9&sz=w640';
+const GLITCH_COLLECTION_COVER = 'https://drive.google.com/thumbnail?id=1-BVWPI1vYTRXt_KnvtdsS56k08ZzwBvS&sz=w640';
 const GUMBALL_CHRONICLES_CATEGORY_ID = 'As Crônicas de Gumball';
 const GUMBALL_CHRONICLES_SEASON_1_ID = `${GUMBALL_CHRONICLES_CATEGORY_ID} - Temporada 1`;
-const GUMBALL_CHRONICLES_CATALOG_COVER = 'https://drive.google.com/thumbnail?id=1jDBiAJ-QMOy1jToqmZLYkQmWWrtn9uhc&sz=w1600';
-const GUMBALL_CHRONICLES_HERO_COVER = 'https://drive.google.com/thumbnail?id=1zGyX-fPtZenYS3hdOcQmuMl3sRIYWlIX&sz=w1600';
-const GUMBALL_CHRONICLES_LOGO = 'https://drive.google.com/thumbnail?id=1aBRNB3GI5X4d7fF2iFnXKxiYQe0K14PJ&sz=w800';
+const GUMBALL_CHRONICLES_CATALOG_COVER = 'https://drive.google.com/thumbnail?id=1jDBiAJ-QMOy1jToqmZLYkQmWWrtn9uhc&sz=w640';
+const GUMBALL_CHRONICLES_HERO_COVER = 'https://drive.google.com/thumbnail?id=1zGyX-fPtZenYS3hdOcQmuMl3sRIYWlIX&sz=w640';
+const GUMBALL_CHRONICLES_LOGO = 'https://drive.google.com/thumbnail?id=1aBRNB3GI5X4d7fF2iFnXKxiYQe0K14PJ&sz=w480';
+const APENAS_UM_SHOW_CATEGORY_ID = 'Apenas um Show';
+const APENAS_UM_SHOW_SEASON_1_ID = `${APENAS_UM_SHOW_CATEGORY_ID} - Temporada 1`;
+const APENAS_UM_SHOW_CATALOG_COVER = 'https://drive.google.com/thumbnail?id=1MDKJvxTV_gIfgZhpb6GPTHkgUkSX1Owj&sz=w640';
+const APENAS_UM_SHOW_HERO_COVER = 'https://drive.google.com/thumbnail?id=1NlW_bOw5qFVUWRjDgCKs1qainxgH0YE1&sz=w640';
+const APENAS_UM_SHOW_LOGO = 'https://drive.google.com/thumbnail?id=1Q6OUmMPGGX-jKcTyORLdzJHfo52spb93&sz=w480';
+const HORA_DE_AVENTURA_CATEGORY_ID = 'Hora de Aventura';
 const GUMBALL_CHRONICLES_EPISODES = [
   [1, 'Dia das Mães', 'https://pomf2.lain.la/f/22nxyips.mp4'],
   [2, 'O Mais Procurado de Elmore', 'https://pomf2.lain.la/f/uru8v6es.mp4'],
@@ -46,12 +53,15 @@ const GUMBALL_CHRONICLES_EPISODES = [
 const HIDDEN_CATALOG_CATEGORY_IDS = new Set<string>();
 const isCatalogVideoVisible = (video: Video) =>
   !HIDDEN_CATALOG_CATEGORY_IDS.has(video.categoryId ?? '');
+const formatEpisodeAvailability = (count: number) =>
+  count === 0 ? 'Em breve' : `${count} episódio${count === 1 ? '' : 's'}`;
 const CARTOON_NETWORK_SERIES = [
   { id: 'O Incrível Mundo de Gumball', name: 'O Incrível Mundo de Gumball' },
   { id: 'O Mundo Maravilhosamente Estranho de Gumball', name: 'O Mundo Maravilhosamente Estranho de Gumball' },
   { id: GUMBALL_CHRONICLES_CATEGORY_ID, name: GUMBALL_CHRONICLES_CATEGORY_ID },
   { id: 'O Anuário de Darwin', name: 'O Anuário de Darwin' },
   { id: 'Oswaldo', name: 'Oswaldo' },
+  { id: APENAS_UM_SHOW_CATEGORY_ID, name: APENAS_UM_SHOW_CATEGORY_ID },
 ] as const;
 const DARWIN_YEARBOOK_CATEGORY_ID = 'O Anuário de Darwin';
 const DARWIN_YEARBOOK_SEASON_1_ID = `${DARWIN_YEARBOOK_CATEGORY_ID} - Temporada 1`;
@@ -66,6 +76,7 @@ const DARWIN_YEARBOOK_EPISODES = [
 const ZICA_CATEGORY_ID = 'Zica e os Camaleões';
 const ZICA_SEASON_1_ID = `${ZICA_CATEGORY_ID} - Temporada 1`;
 const ZICA_SEASON_2_ID = `${ZICA_CATEGORY_ID} - Temporada 2`;
+HIDDEN_CATALOG_CATEGORY_IDS.add(ZICA_CATEGORY_ID);
 const STRANGE_GUMBALL_CATEGORY_ID = 'O Mundo Maravilhosamente Estranho de Gumball';
 const STRANGE_GUMBALL_SEASON_1_ID = `${STRANGE_GUMBALL_CATEGORY_ID} - Temporada 1`;
 const STRANGE_GUMBALL_SEASON_2_ID = `${STRANGE_GUMBALL_CATEGORY_ID} - Temporada 2`;
@@ -171,6 +182,64 @@ const MURDER_DRONES_SEASON_1_EPISODES = [
 ] as const;
 const UNDER_CHIBI_CATEGORY_ID = 'Under Chibi';
 const UNDER_CHIBI_SEASON_1_ID = `${UNDER_CHIBI_CATEGORY_ID} - Temporada 1`;
+const THE_LOUD_HOUSE_CATEGORY_ID = 'The Loud House';
+const THE_LOUD_HOUSE_SEASON_1_ID = `${THE_LOUD_HOUSE_CATEGORY_ID} - Temporada 1`;
+const THE_LOUD_HOUSE_SEASON_1_EPISODES = [
+  [1, 2, 'https://visiontv.shop/series/340569/452831/111357.mp4'],
+  [3, 4, 'https://visiontv.shop/series/340569/452831/111358.mp4'],
+  [5, 6, 'https://visiontv.shop/series/340569/452831/111359.mp4'],
+  [7, 8, 'https://visiontv.shop/series/340569/452831/111360.mp4'],
+  [9, 10, 'https://visiontv.shop/series/340569/452831/111361.mp4'],
+  [11, 12, 'https://visiontv.shop/series/340569/452831/111362.mp4'],
+  [13, 14, 'https://visiontv.shop/series/340569/452831/111363.mp4'],
+  [15, 16, 'https://visiontv.shop/series/340569/452831/111364.mp4'],
+  [17, 18, 'https://visiontv.shop/series/340569/452831/111365.mp4'],
+  [19, 20, 'https://visiontv.shop/series/340569/452831/111366.mp4'],
+  [21, 22, 'https://visiontv.shop/series/340569/452831/111367.mp4'],
+  [23, 24, 'https://visiontv.shop/series/340569/452831/111368.mp4'],
+  [25, 26, 'https://visiontv.shop/series/340569/452831/111369.mp4'],
+  [27, 28, 'https://visiontv.shop/series/340569/452831/111370.mp4'],
+  [29, 30, 'https://visiontv.shop/series/340569/452831/111371.mp4'],
+  [31, 32, 'https://visiontv.shop/series/340569/452831/111372.mp4'],
+  [33, 34, 'https://visiontv.shop/series/340569/452831/111373.mp4'],
+  [35, 36, 'https://visiontv.shop/series/340569/452831/111374.mp4'],
+  [37, 38, 'https://visiontv.shop/series/340569/452831/111375.mp4'],
+  [39, 40, 'https://visiontv.shop/series/340569/452831/111376.mp4'],
+  [41, 42, 'https://visiontv.shop/series/340569/452831/111377.mp4'],
+  [43, 44, 'https://visiontv.shop/series/340569/452831/111378.mp4'],
+  [45, 46, 'https://visiontv.shop/series/340569/452831/111379.mp4'],
+  [47, 48, 'https://visiontv.shop/series/340569/452831/111380.mp4'],
+  [49, 50, 'https://visiontv.shop/series/340569/452831/111381.mp4'],
+  [51, 52, 'https://visiontv.shop/series/340569/452831/111382.mp4'],
+] as const;
+const THE_LOUD_HOUSE_SEASON_1_EPISODE_TITLES = [
+  'Deixado no escuro / Receber a mensagem',
+  'Interferência pesada / Na estante',
+  'Senhorita confusão dirigindo / Sem coragem, sem glória',
+  'O lugar irado / A história de duas mesas',
+  'Projeto Loud House / Debate intenso',
+  'Som do silêncio / Invasor do espaço',
+  'Foto perfeita / Pressão da cueca',
+  'Linc ou nadar / Trocando o bebê',
+  'Family, Sisters, House, Friends, Mess / Sucesso noturno',
+  'Segunda mão / Detetive ou consequências',
+  'Efeito borboleta / A casa verde',
+  'E aí veio uma irmã / Tarefa e paz',
+  'Os irmãos do rock / Casa dos Loud muito barulhenta',
+  'Sapos e tiaras / Dois garotos e um bebê',
+  'Salvo pelas irmãs / Lembre a data',
+  'Déficit de atenção / Saindo de limusine',
+  'Música da casa / Uma ideia de livro',
+  'Regras do dia da mentira / Ofensor do cereal',
+  'Lincoln Loud: o guru das meninas / Venha vender',
+  'Bancando o durão / O jogo da espera',
+  'O jogo mais barulhento / Injusto',
+  'Resolução de dança / Uma feira inesquecível',
+  'Um dos meninos / A história de um dedo duro',
+  'Negócio de risos / Tédio de neve',
+  'O preço da permissão / Uma gripe na casa dos Loud',
+  'O colírio do estudo / Feito em casa',
+] as const;
 const UNDER_CHIBI_SEASON_1_EPISODES = [
   ['JUZkwpeyGhw', 'Under Chibi - Episódio 1', '1:10'],
   ['xlGu-drrHZU', 'Under Chibi - Episódio 2', '1:18'],
@@ -212,9 +281,10 @@ const TURMA_BATATINHA_SEASON_3_ID = `${TURMA_BATATINHA_CATEGORY_ID} - Temporada 
 const TURMA_BATATINHA_CONFLICTS_CATEGORY_ID = 'Turma da Batatinha: Tempos de Conflitos';
 const TURMA_BATATINHA_CONFLICTS_SEASON_1_ID = `${TURMA_BATATINHA_CONFLICTS_CATEGORY_ID} - Temporada 1`;
 const TURMA_BATATINHA_CONFLICTS_SEASON_2_ID = `${TURMA_BATATINHA_CONFLICTS_CATEGORY_ID} - Temporada 2`;
-const TURMA_BATATINHA_CONFLICTS_LOGO = 'https://drive.google.com/thumbnail?id=1svOH8T9dbr_gLlNuUGfxR5NCn6hkyzC3&sz=w800';
-const TURMA_BATATINHA_CONFLICTS_CATALOG_COVER = 'https://drive.google.com/thumbnail?id=1yn9uMbg2DScLXHxV1HLebajXlF_9ni4Q&sz=w1600';
-const TURMA_BATATINHA_CONFLICTS_HERO_COVER = 'https://drive.google.com/thumbnail?id=1zpwdLk1Qzx6JEJs0zI7VhHx6sfJ50fJW&sz=w1600';
+
+const TURMA_BATATINHA_CONFLICTS_LOGO = 'https://drive.google.com/thumbnail?id=1svOH8T9dbr_gLlNuUGfxR5NCn6hkyzC3&sz=w480';
+const TURMA_BATATINHA_CONFLICTS_CATALOG_COVER = 'https://drive.google.com/thumbnail?id=1yn9uMbg2DScLXHxV1HLebajXlF_9ni4Q&sz=w640';
+const TURMA_BATATINHA_CONFLICTS_HERO_COVER = 'https://drive.google.com/thumbnail?id=1zpwdLk1Qzx6JEJs0zI7VhHx6sfJ50fJW&sz=w640';
 const TURMA_BATATINHA_SEASONS = [
   {
     id: TURMA_BATATINHA_SEASON_1_ID,
@@ -422,6 +492,17 @@ const GUMBALL_SEASON_6_EPISODES = [
 const GUMBALL_SEASON_1_ID = 'O Incrível Mundo de Gumball - Temporada 1';
 const GUMBALL_SEASON_1_ROOT = 'https://file.garden/ax8WzQ1AyQYjYj_1/Teste%201';
 const GUMBALL_SEASON_1_ALT_ROOT = 'https://file.garden/ax60vmw8OaeNjbJ5/test%201';
+const GUMBALL_SEASON_1_REPLACEMENT_URLS: Record<string, string> = {
+  '01': 'https://pomf2.lain.la/f/us1503sa.mp4',
+  '02': 'https://pomf2.lain.la/f/8ntqb71i.mp4',
+  '03': 'https://pomf2.lain.la/f/plajcz6i.mp4',
+  '04': 'https://files.catbox.moe/brvfcz.mp4',
+  '05': 'https://files.catbox.moe/xy7njx.mp4',
+  '06': 'https://files.catbox.moe/3nwjx7.mp4',
+  '11': 'https://pomf2.lain.la/f/dnssaewh.mp4',
+  '14': 'https://pomf2.lain.la/f/kdaslxdq.mp4',
+  '18': 'https://pomf2.lain.la/f/j6bh385c.mp4',
+};
 const GUMBALL_SEASON_1_EPISODES = [
   ['O DVD', 'Gumball 01 - Lokendo RMZ.mp4'],
   ['O Responsável', 'Gumball 02 - Lokendo RMZ.mp4'],
@@ -547,40 +628,41 @@ const GUMBALL_SEASON_5_EPISODES = [
 ] as const;
 
 const GUMBALL_SEASON_3_REPLACEMENT_URLS: Record<string, string> = {
-  '01': 'https://file.garden/ax60vmw8OaeNjbJ5/test/S03e01%20-%20As%20Crian%C3%A7as%20%5B1080P%5D.mp4',
-  '02': 'https://files.catbox.moe/f60sx2.mp4',
-  '03': 'https://files.catbox.moe/bpdp3h.mp4',
-  '04': 'https://files.catbox.moe/ef83mu.mp4',
-  '05': 'https://file.garden/ax60vmw8OaeNjbJ5/S03e05%20-%20O%20Filhote%20%5B720P%5D.mp4',
-  '06': 'https://file.garden/ax60vmw8OaeNjbJ5/S03e06%20A%20Receita%20%5B720P%5D.mp4',
-  '07': 'https://file.garden/ax60vmw8OaeNjbJ5/S03e07%20-%20O%20Nome%20%5B720P%5D.mp4',
-  '08': 'https://file.garden/ax60vmw8OaeNjbJ5/S03e08%20-%20Os%20Extras%20%5B720P%5D.mp4',
-  '09': 'https://file.garden/ax60vmw8OaeNjbJ5/S03e09%20-%20As%20Reclama%C3%A7%C3%B5es%20%5B720P%5D.mp4',
-  '10': 'https://file.garden/ax60vmw8OaeNjbJ5/S03e10%20-%20As%20F%C3%A9rias%20%5B720P%5D.mp4',
-  '11': 'https://file.garden/ax60vmw8OaeNjbJ5/S03e11%20-%20O%20Farsante%20%5B720P%5D.mp4',
-  '12': 'https://file.garden/ax60vmw8OaeNjbJ5/S03e12%20-%20O%20V%C3%A1cuo%20%5B720P%5D.mp4',
-  '13': 'https://file.garden/ax60vmw8OaeNjbJ5/S03e13%20-%20O%20Chefe%20%5B720P%5D.mp4',
-  '14': 'https://file.garden/ax60vmw8OaeNjbJ5/S03e14%20-%20O%20Golpe%20%5B1080P%5D.mp4',
-  '15': 'https://file.garden/ax60vmw8OaeNjbJ5/S03e15%20-%20A%20Lei%20%5B1080P%5D.mp4',
-  '16': 'https://file.garden/ax60vmw8OaeNjbJ5/S03e16%20-%20A%20Alergia%20%5B1080P%5D.mp4',
-  '17': 'https://file.garden/ax60vmw8OaeNjbJ5/S03e17%20-%20As%20M%C3%A3es%20%5B1080P%5D.mp4',
-  '18': 'https://file.garden/ax60vmw8OaeNjbJ5/S03e18%20-%20A%20Senha%20%5B1080P%5D.mp4',
-  '19': 'https://file.garden/ax60vmw8OaeNjbJ5/S03e19%20-%20Os%20Procrastinadores%20%5B1080P%5D.mp4',
-  '20': 'https://file.garden/ax60vmw8OaeNjbJ5/test/S03e20%20-%20A%20Casca%20%5B1080P%5D.mp4',
-  '21': 'https://files.catbox.moe/lor75u.mp4',
-  '22': 'https://file.garden/ax60vmw8OaeNjbJ5/test/S03e22%20-%20Os%20Manos%20%5B1080P%5D.mp4',
-  '23': 'https://files.catbox.moe/b15p71.mp4',
-  '24': 'https://file.garden/ax60vmw8OaeNjbJ5/test/S03e24%20-%20Homem%20%5B720P%5D.mp4',
-  '25': 'https://files.catbox.moe/2d9lig.mp4',
-  '26': 'https://file.garden/ax60vmw8OaeNjbJ5/test/S03e26%20-%20A%20Mentira%20%5B720P%5D.mp4',
-  '27': 'https://file.garden/ax60vmw8OaeNjbJ5/test/S03e27%20-%20A%20Borboleta%20%5B720P%5D.mp4',
-  '28': 'https://file.garden/ax60vmw8OaeNjbJ5/test/S03e28%20-%20A%20Questao%20%5B720P%5D.mp4',
-  '29': 'https://file.garden/ax60vmw8OaeNjbJ5/test/S03e29%20-%20O%20Santo%20%5B720P%5D.mp4',
-  '30': 'https://file.garden/ax60vmw8OaeNjbJ5/test/S03e30%20-%20O%20Amigo%20%5B720P%5D.mp4',
-  '31': 'https://file.garden/ax60vmw8OaeNjbJ5/test/S03e31%20-%20O%20Or%C3%A1culo%20%5B1080P%5D.mp4',
-  '32': 'https://file.garden/ax60vmw8OaeNjbJ5/test/S03e32%20-%20A%20Seguran%C3%A7a%20%5B720P%5D.mp4',
+  '01': 'https://visiontv.shop/series/340569/452831/72357.mp4',
+  '02': 'https://www-fontedecanais-plus.53jfkk67qqgs71.com/series/o%20incrivel%20mundo%20de%20gumball/114115.mp4?username=alphaserver24-vods&token=C1EQAgcOWlBaW0lEUlpfWEtfR04FAAEZBAoVD0lWUhIIGwIKCw8ZGhUBVl9HHRcOGE5cUQkKEjQbBQUCFRAQAgUFC0hRTkZDVElGSRoLBQgHGgAfAklCW1lCRUVISQkEFh4OAgQsDQ9IUUlfWF9ESxk%3D&token=1714cc39478faff9af1c6fa72e19fef6a0aaa578c01774746d7becf0c9d3bb14&exp=1797615450&uid=17',
+  '03': 'https://visiontv.shop/series/340569/452831/72359.mp4',
+  '04': 'https://visiontv.shop/series/340569/452831/72360.mp4',
+  '05': 'https://visiontv.shop/series/340569/452831/72361.mp4',
+  '06': 'https://visiontv.shop/series/340569/452831/72362.mp4',
+  '07': 'https://visiontv.shop/series/340569/452831/72363.mp4',
+  '08': 'https://visiontv.shop/series/340569/452831/72364.mp4',
+  '09': 'https://visiontv.shop/series/340569/452831/72365.mp4',
+  '10': 'https://visiontv.shop/series/340569/452831/72366.mp4',
+  '11': 'https://visiontv.shop/series/340569/452831/72367.mp4',
+  '12': 'https://visiontv.shop/series/340569/452831/72368.mp4',
+  '13': 'https://visiontv.shop/series/340569/452831/72369.mp4',
+  '14': 'https://visiontv.shop/series/340569/452831/72370.mp4',
+  '15': 'https://visiontv.shop/series/340569/452831/72371.mp4',
+  '16': 'https://visiontv.shop/series/340569/452831/72372.mp4',
+  '17': 'https://visiontv.shop/series/340569/452831/72373.mp4',
+  '18': 'https://visiontv.shop/series/340569/452831/72374.mp4',
+  '19': 'https://visiontv.shop/series/340569/452831/72375.mp4',
+  '20': 'https://visiontv.shop/series/340569/452831/72376.mp4',
+  '21': 'https://visiontv.shop/series/340569/452831/72377.mp4',
+  '22': 'https://visiontv.shop/series/340569/452831/72378.mp4',
+  '23': 'https://visiontv.shop/series/340569/452831/72379.mp4',
+  '24': 'https://visiontv.shop/series/340569/452831/72380.mp4',
+  '25': 'https://visiontv.shop/series/340569/452831/72381.mp4',
+  '26': 'https://pomf2.lain.la/f/3yu5eq05.mp4',
+  '27': 'https://visiontv.shop/series/340569/452831/72383.mp4',
+  '28': 'https://visiontv.shop/series/340569/452831/72384.mp4',
+  '29': 'https://visiontv.shop/series/340569/452831/72385.mp4',
+  '30': 'https://visiontv.shop/series/340569/452831/72386.mp4',
+  '31': 'https://visiontv.shop/series/340569/452831/72387.mp4',
+  '32': 'https://visiontv.shop/series/340569/452831/72388.mp4',
+  '33': 'https://visiontv.shop/series/340569/452831/72389.mp4',
   '34': 'https://files.catbox.moe/z6odni.mp4',
-  '35': 'https://files.catbox.moe/r6yrsl.mp4',
+  '35': 'https://visiontv.shop/series/340569/452831/72391.mp4',
   '36': 'https://file.garden/awNL5H4FWkXiokdI/S03e36%20-%20O%20Ningu%C3%A9m%20%5B720P%5D%20%281%29%20%281%29%20%281%29%20%281%29.mp4',
   '37': 'https://files.catbox.moe/9fnnv2.mp4',
   '38': 'https://files.catbox.moe/zdcofo.mp4',
@@ -589,22 +671,22 @@ const GUMBALL_SEASON_3_REPLACEMENT_URLS: Record<string, string> = {
 };
 
 const GUMBALL_SEASON_4_REPLACEMENT_URLS: Record<string, string> = {
-  '14': 'https://file.garden/ax60vmw8OaeNjbJ5/S04e14%20-%20O%20Rom%C3%A2ntico%20%5B720P%5D.mp4',
-  '15': 'https://file.garden/ax60vmw8OaeNjbJ5/S04e15%20-%20Os%20V%C3%ADdeos%20%5B720P%5D.mp4',
+  '14': 'https://visiontv.shop/series/340569/452831/72410.mp4',
+  '15': 'https://visiontv.shop/series/340569/452831/72411.mp4',
   '16': 'https://file.garden/ax60vmw8OaeNjbJ5/S04e16%20-%20O%20Aprendiz%20%5B480P%5D.mp4',
   '17': 'https://file.garden/ax60vmw8OaeNjbJ5/S04e17%20-%20O%20Abra%C3%A7o%20%5B480P%5D.mp4',
   '18': 'https://file.garden/ax60vmw8OaeNjbJ5/S04e18%20-%20A%20Malvada%20%5B480P%5D.mp4',
   '19': 'https://file.garden/ax60vmw8OaeNjbJ5/S04e19%20-%20O%20Traidor%20%5B480P%5D.mp4',
-  '20': 'https://file.garden/ax60vmw8OaeNjbJ5/S04e20%20-%20As%20Origens%20%5B1080P%5D.mp4',
-  '21': 'https://file.garden/ax60vmw8OaeNjbJ5/S04e21%20-%20As%20Origens%20Parte%202%20%5B720P%5D_1.mp4',
-  '22': 'https://file.garden/ax60vmw8OaeNjbJ5/S04e22%20-%20A%20Namorada%20%5B1080P%5D.mp4',
-  '23': 'https://files.catbox.moe/rjj1ij.mp4',
-  '24': 'https://file.garden/ax60vmw8OaeNjbJ5/S04e24%20-%20O%20Sinal%20%5B1080P%5D_1.mp4',
+  '20': 'https://visiontv.shop/series/340569/452831/72416.mp4',
+  '21': 'https://visiontv.shop/series/340569/452831/72417.mp4',
+  '22': 'https://visiontv.shop/series/340569/452831/72418.mp4',
+  '23': 'https://visiontv.shop/series/340569/452831/72419.mp4',
+  '24': 'https://visiontv.shop/series/340569/452831/72420.mp4',
   '25': 'https://files.catbox.moe/zu3xf3.mp4',
   '26': 'https://file.garden/ax60vmw8OaeNjbJ5/S04e26%20-%20O%20Amor%20%5B1080P%5D.mp4',
   '27': 'https://files.catbox.moe/lueb05.mp4',
-  '28': 'https://files.catbox.moe/70hhxz.mp4',
-  '29': 'https://files.catbox.moe/qzbfje.mp4',
+  '28': 'https://visiontv.shop/series/340569/452831/72424.mp4',
+  '29': 'https://visiontv.shop/series/340569/452831/72423.mp4',
   '30': 'https://files.catbox.moe/giaa4w.mp4',
   '31': 'https://files.catbox.moe/xlck3f.mp4',
   '32': 'https://files.catbox.moe/x29x9o.mp4',
@@ -612,8 +694,8 @@ const GUMBALL_SEASON_4_REPLACEMENT_URLS: Record<string, string> = {
   '34': 'https://files.catbox.moe/wzsplo.mp4',
   '35': 'https://files.catbox.moe/uis3ic.mp4',
   '36': 'https://pomf2.lain.la/f/7rff8mqj.mp4',
-  '38': 'https://files.catbox.moe/2d6yfj.mp4',
-  '39': 'https://pomf2.lain.la/f/4s1nnp10.mp4',
+  '38': 'https://visiontv.shop/series/340569/452831/72432.mp4',
+  '39': 'https://visiontv.shop/series/340569/452831/72434.mp4',
   '40': 'https://pomf2.lain.la/f/mkf53on1.mp4',
   '37': 'https://pomf2.lain.la/f/n2bsf92c.mp4',
 };
@@ -625,7 +707,7 @@ const GUMBALL_SEASON_5_REPLACEMENT_URLS: Record<string, string> = {
   '04': 'https://file.garden/ax8WzQ1AyQYjYj_1/test%205/S05e04%20-%20O%20Menu%20%5B480P%5D.mp4',
   '05': 'https://file.garden/ax8WzQ1AyQYjYj_1/test%205/S05e05%20-%20As%20Escolhas%20%5B480P%5D.mp4',
   '06': 'https://file.garden/ax8WzQ1AyQYjYj_1/test%205/S05e06%20-%20O%20C%C3%B3digo%20%5B480P%5D.mp4',
-  '07': 'https://file.garden/ax8WzQ1AyQYjYj_1/test%205/S05e07%20-%20O%20Tedio%20%5B720P%5D.mp4',
+  '07': 'https://pomf2.lain.la/f/od2135rn.mp4',
   '08': 'https://pomf2.lain.la/f/4g1ra6lu.mp4',
   '09': 'https://files.catbox.moe/1eiptr.mp4',
   '10': 'https://file.garden/ax8WzQ1AyQYjYj_1/test%205/S05e10%20-%20A%20Brecha%20%5B480P%5D.mp4',
@@ -634,12 +716,12 @@ const GUMBALL_SEASON_5_REPLACEMENT_URLS: Record<string, string> = {
   '13': 'https://file.garden/ax8WzQ1AyQYjYj_1/test%205/S05e13%20-%20O%20Aplicativo%20%5B480P%5D.mp4',
   '14': 'https://file.garden/ax8WzQ1AyQYjYj_1/test%205/S05e14%20-%20A%20Liberdade%20%5B480P%5D.mp4',
   '15': 'https://file.garden/ax8WzQ1AyQYjYj_1/test%205/S05e15%20-%20O%20Vaso%20%5B480P%5D.mp4',
-  '16': 'https://file.garden/ax8WzQ1AyQYjYj_1/test%205/S05e16%20-%20O%20Cupido%20%5B720P%5D.mp4',
+  '16': 'https://visiontv.shop/series/340569/452831/72451.mp4',
   '17': 'https://file.garden/ax8WzQ1AyQYjYj_1/test%205/S05e17%20-%20A%20Confus%C3%A3o%20%5B480P%5D.mp4',
   '18': 'https://file.garden/ax8WzQ1AyQYjYj_1/test%205/S05e18%20-%20O%20Console%20%5B480P%5D.mp4',
   '19': 'https://file.garden/ax8WzQ1AyQYjYj_1/test%205/S05e19%20-%20A%20Manobra%20%5B480P%5D.mp4',
   '20': 'https://file.garden/ax8WzQ1AyQYjYj_1/test%205/S05e20%20-%20Os%20Enganadores%20%5B480P%5D.mp4',
-  '21': 'https://files.catbox.moe/gn9uov.mp4',
+  '21': 'https://visiontv.shop/series/340569/452831/72458.mp4',
   '22': 'https://file.garden/ax8WzQ1AyQYjYj_1/test%205/S05e22%20-%20O%20Ciclo%20%5B480P%5D.mp4',
   '23': 'https://file.garden/ax8WzQ1AyQYjYj_1/test%205/S05e23%20-%20As%20Estrelas%20%5B480P%5D.mp4',
   '24': 'https://file.garden/ax8WzQ1AyQYjYj_1/test%205/S05e24%20-%20A%20Dieta%20%5B720P%5D.mp4',
@@ -649,19 +731,175 @@ const GUMBALL_SEASON_5_REPLACEMENT_URLS: Record<string, string> = {
   '28': 'https://pomf2.lain.la/f/302dedri.mp4',
   '29': 'https://files.catbox.moe/7b8i7e.mp4',
   '30': 'https://pomf2.lain.la/f/22xg57cg.mp4',
-  '31': 'https://files.catbox.moe/rq3kg5.mp4',
-  '32': 'https://files.catbox.moe/7cv591.mp4',
+  '31': 'https://visiontv.shop/series/340569/452831/72466.mp4',
+  '32': 'https://visiontv.shop/series/340569/452831/72467.mp4',
   '33': 'https://files.catbox.moe/kt1qj9.mp4',
-  '34': 'https://files.catbox.moe/17hdzp.mp4',
-  '35': 'https://files.catbox.moe/9so7cv.mp4',
-  '36': 'https://file.garden/ax8WzQ1AyQYjYj_1/test%205/S05e36%20-%20Os%20Fantoches%20%5B720P%5D.mp4',
-  '37': 'https://file.garden/ax8WzQ1AyQYjYj_1/test%205/S05e37%20-%20O%20Inc%C3%B4modo%20%5B720P%5D.mp4',
-  '38': 'https://files.catbox.moe/pubkz3.mp4',
+  '34': 'https://visiontv.shop/series/340569/452831/72469.mp4',
+  '35': 'https://visiontv.shop/series/340569/452831/72470.mp4',
+  '36': 'https://visiontv.shop/series/340569/452831/72475.mp4',
+  '37': 'https://pomf2.lain.la/f/dmsrfihp.mp4',
+  '38': 'https://visiontv.shop/series/340569/452831/72472.mp4',
   '39': 'https://file.garden/ax8WzQ1AyQYjYj_1/test%205/S05e39%20-%20A%20Lista%20%5B480P%5D.mp4',
   '40': 'https://file.garden/ax8WzQ1AyQYjYj_1/test%205/S05e40%20O%20Notici%C3%A1rio%20%5B1080P%5D.mp4',
 };
 
 const initialMockVideos: Video[] = [
+  ...THE_LOUD_HOUSE_SEASON_1_EPISODES.map(([firstEpisode, lastEpisode, videoUrl], episodeIndex) => ({
+    id: `vision-loud-house-s01e${String(firstEpisode).padStart(2, '0')}-e${String(lastEpisode).padStart(2, '0')}`,
+    title: THE_LOUD_HOUSE_SEASON_1_EPISODE_TITLES[episodeIndex],
+    externalThumbnail: `${import.meta.env.BASE_URL}thumbnails/the-loud-house-s01e${String(firstEpisode).padStart(2, '0')}-${String(lastEpisode).padStart(2, '0')}.jpg`,
+    duration: '22:00',
+    ageRating: 'L',
+    categoryId: THE_LOUD_HOUSE_CATEGORY_ID,
+    subcategoryId: THE_LOUD_HOUSE_SEASON_1_ID,
+    category: THE_LOUD_HOUSE_CATEGORY_ID,
+    description: '',
+    videoUrl,
+  })),
+    {
+      id: 'apenas-um-show-s01e01',
+      title: 'A Força',
+      externalThumbnail: `${import.meta.env.BASE_URL}thumbnails/apenas-um-show-s01e01-frame.jpg`,
+      duration: '',
+      ageRating: 'L',
+      categoryId: APENAS_UM_SHOW_CATEGORY_ID,
+      subcategoryId: APENAS_UM_SHOW_SEASON_1_ID,
+      category: APENAS_UM_SHOW_CATEGORY_ID,
+      description: '',
+      videoUrl: 'https://visiontv.shop/series/340569/452831/71889.mp4',
+  },
+    {
+      id: 'apenas-um-show-s01e02',
+      title: 'Apenas Arrumem as Cadeiras',
+      externalThumbnail: `${import.meta.env.BASE_URL}thumbnails/apenas-um-show-s01e02-frame.jpg`,
+      duration: '',
+      ageRating: 'L',
+      categoryId: APENAS_UM_SHOW_CATEGORY_ID,
+      subcategoryId: APENAS_UM_SHOW_SEASON_1_ID,
+      category: APENAS_UM_SHOW_CATEGORY_ID,
+      description: '',
+      videoUrl: 'https://visiontv.shop/series/340569/452831/71890.mp4',
+  },
+    {
+      id: 'apenas-um-show-s01e03',
+      title: 'Ingressos Para Um Show Cafeinado',
+      externalThumbnail: `${import.meta.env.BASE_URL}thumbnails/apenas-um-show-s01e03-frame.jpg`,
+      duration: '',
+      ageRating: 'L',
+      categoryId: APENAS_UM_SHOW_CATEGORY_ID,
+      subcategoryId: APENAS_UM_SHOW_SEASON_1_ID,
+      category: APENAS_UM_SHOW_CATEGORY_ID,
+      description: '',
+      videoUrl: 'https://visiontv.shop/series/340569/452831/71891.mp4',
+  },
+    {
+      id: 'apenas-um-show-s01e04',
+      title: 'Socos Mortais',
+      externalThumbnail: `${import.meta.env.BASE_URL}thumbnails/apenas-um-show-s01e04-frame.jpg`,
+      duration: '',
+      ageRating: 'L',
+      categoryId: APENAS_UM_SHOW_CATEGORY_ID,
+      subcategoryId: APENAS_UM_SHOW_SEASON_1_ID,
+      category: APENAS_UM_SHOW_CATEGORY_ID,
+      description: '',
+      videoUrl: 'https://visiontv.shop/series/340569/452831/71892.mp4',
+  },
+    {
+      id: 'apenas-um-show-s01e05',
+      title: 'Bolo de Graça',
+      externalThumbnail: `${import.meta.env.BASE_URL}thumbnails/apenas-um-show-s01e05-frame.jpg`,
+      duration: '',
+      ageRating: 'L',
+      categoryId: APENAS_UM_SHOW_CATEGORY_ID,
+      subcategoryId: APENAS_UM_SHOW_SEASON_1_ID,
+      category: APENAS_UM_SHOW_CATEGORY_ID,
+      description: '',
+      videoUrl: 'https://visiontv.shop/series/340569/452831/71893.mp4',
+  },
+    {
+      id: 'apenas-um-show-s01e06',
+      title: 'O Churrasco',
+      externalThumbnail: `${import.meta.env.BASE_URL}thumbnails/apenas-um-show-s01e06-frame.jpg`,
+      duration: '',
+      ageRating: 'L',
+      categoryId: APENAS_UM_SHOW_CATEGORY_ID,
+      subcategoryId: APENAS_UM_SHOW_SEASON_1_ID,
+      category: APENAS_UM_SHOW_CATEGORY_ID,
+      description: '',
+      videoUrl: 'https://visiontv.shop/series/340569/452831/71894.mp4',
+  },
+    {
+      id: 'apenas-um-show-s01e07',
+      title: 'Queijo Quente De Luxo',
+      externalThumbnail: `${import.meta.env.BASE_URL}thumbnails/apenas-um-show-s01e07-frame.jpg`,
+      duration: '',
+      ageRating: 'L',
+      categoryId: APENAS_UM_SHOW_CATEGORY_ID,
+      subcategoryId: APENAS_UM_SHOW_SEASON_1_ID,
+      category: APENAS_UM_SHOW_CATEGORY_ID,
+      description: '',
+      videoUrl: 'https://visiontv.shop/series/340569/452831/71895.mp4',
+  },
+    {
+      id: 'apenas-um-show-s01e08',
+      title: 'Vão Embora Unicórnios',
+      externalThumbnail: `${import.meta.env.BASE_URL}thumbnails/apenas-um-show-s01e08-frame.jpg`,
+      duration: '',
+      ageRating: 'L',
+      categoryId: APENAS_UM_SHOW_CATEGORY_ID,
+      subcategoryId: APENAS_UM_SHOW_SEASON_1_ID,
+      category: APENAS_UM_SHOW_CATEGORY_ID,
+      description: '',
+      videoUrl: 'https://visiontv.shop/series/340569/452831/71896.mp4',
+  },
+    {
+      id: 'apenas-um-show-s01e09',
+      title: 'Passando Um Trote',
+      externalThumbnail: `${import.meta.env.BASE_URL}thumbnails/apenas-um-show-s01e09-frame.jpg`,
+      duration: '',
+      ageRating: 'L',
+      categoryId: APENAS_UM_SHOW_CATEGORY_ID,
+      subcategoryId: APENAS_UM_SHOW_SEASON_1_ID,
+      category: APENAS_UM_SHOW_CATEGORY_ID,
+      description: '',
+      videoUrl: 'https://pomf2.lain.la/f/pee79wq0.mp4',
+  },
+    {
+      id: 'apenas-um-show-s01e10',
+      title: 'Don',
+      externalThumbnail: `${import.meta.env.BASE_URL}thumbnails/apenas-um-show-s01e10-frame.jpg`,
+      duration: '',
+      ageRating: 'L',
+      categoryId: APENAS_UM_SHOW_CATEGORY_ID,
+      subcategoryId: APENAS_UM_SHOW_SEASON_1_ID,
+      category: APENAS_UM_SHOW_CATEGORY_ID,
+      description: '',
+      videoUrl: 'https://pomf2.lain.la/f/zu7bf4dt.mp4',
+  },
+    {
+      id: 'apenas-um-show-s01e11',
+      title: 'O Corpo De Rigby',
+      externalThumbnail: `${import.meta.env.BASE_URL}thumbnails/apenas-um-show-s01e11-frame.jpg`,
+      duration: '',
+      ageRating: 'L',
+      categoryId: APENAS_UM_SHOW_CATEGORY_ID,
+      subcategoryId: APENAS_UM_SHOW_SEASON_1_ID,
+      category: APENAS_UM_SHOW_CATEGORY_ID,
+      description: '',
+      videoUrl: 'https://files.catbox.moe/pcjro4.mp4',
+  },
+    {
+      id: 'apenas-um-show-s01e12',
+      title: 'Mordecai e os Rigbys',
+      externalThumbnail: `${import.meta.env.BASE_URL}thumbnails/apenas-um-show-s01e12-frame.jpg`,
+      duration: '',
+      ageRating: 'L',
+      categoryId: APENAS_UM_SHOW_CATEGORY_ID,
+      subcategoryId: APENAS_UM_SHOW_SEASON_1_ID,
+      category: APENAS_UM_SHOW_CATEGORY_ID,
+      description: '',
+      videoUrl: 'https://files.catbox.moe/ihvijb.mp4',
+  },
     {
       id: 'yt-QieuZpptjPA',
       title: 'Ação & Games',
@@ -1096,7 +1334,7 @@ const initialMockVideos: Video[] = [
 {
     id: 'catbox-gumball-s02e01',
     title: 'O Controle Remoto',
-    externalThumbnail: 'https://drive.google.com/thumbnail?id=1R1LhHLCGDBQTcXyHuJ_zDZPJf5begSZH&sz=w800',
+    externalThumbnail: 'https://drive.google.com/thumbnail?id=1R1LhHLCGDBQTcXyHuJ_zDZPJf5begSZH&sz=w480',
     duration: '11:00',
     ageRating: 'L',
     categoryId: 'O Incrível Mundo de Gumball',
@@ -1109,7 +1347,7 @@ const initialMockVideos: Video[] = [
 {
     id: 'catbox-gumball-s02e02',
     title: 'O Colosso',
-    externalThumbnail: 'https://drive.google.com/thumbnail?id=1Gazm9Ddy5-29GKnXWao72dQmHtvewBx1&sz=w800',
+    externalThumbnail: 'https://drive.google.com/thumbnail?id=1Gazm9Ddy5-29GKnXWao72dQmHtvewBx1&sz=w480',
     duration: '11:00',
     ageRating: 'L',
     categoryId: 'O Incrível Mundo de Gumball',
@@ -1122,7 +1360,7 @@ const initialMockVideos: Video[] = [
 {
     id: 'catbox-gumball-s02e03',
     title: 'O Cavalheiro',
-    externalThumbnail: 'https://drive.google.com/thumbnail?id=1dgRa-tiB_jTnofCa2pTS_hUq4EqbSvaB&sz=w800',
+    externalThumbnail: 'https://drive.google.com/thumbnail?id=1dgRa-tiB_jTnofCa2pTS_hUq4EqbSvaB&sz=w480',
     duration: '11:00',
     ageRating: 'L',
     categoryId: 'O Incrível Mundo de Gumball',
@@ -1135,7 +1373,7 @@ const initialMockVideos: Video[] = [
 {
     id: 'catbox-gumball-s02e04',
     title: 'A Geladeira',
-    externalThumbnail: 'https://drive.google.com/thumbnail?id=1wW5mHw2afWMiSPirqi_ob3jgOYGL74Ro&sz=w800',
+    externalThumbnail: 'https://drive.google.com/thumbnail?id=1wW5mHw2afWMiSPirqi_ob3jgOYGL74Ro&sz=w480',
     duration: '11:00',
     ageRating: 'L',
     categoryId: 'O Incrível Mundo de Gumball',
@@ -1148,7 +1386,7 @@ const initialMockVideos: Video[] = [
 {
     id: 'catbox-gumball-s02e05',
     title: 'A Flor',
-    externalThumbnail: 'https://drive.google.com/thumbnail?id=1v6srUPREN3WWQgMePl3dqcdBbv-lk98T&sz=w800',
+    externalThumbnail: 'https://drive.google.com/thumbnail?id=1v6srUPREN3WWQgMePl3dqcdBbv-lk98T&sz=w480',
     duration: '11:00',
     ageRating: 'L',
     categoryId: 'O Incrível Mundo de Gumball',
@@ -1161,7 +1399,7 @@ const initialMockVideos: Video[] = [
 {
     id: 'catbox-gumball-s02e06',
     title: 'A Banana',
-    externalThumbnail: 'https://drive.google.com/thumbnail?id=1-8BrTMFSH4qY0r9pfQ_4jxRs9kmDGrgO&sz=w800',
+    externalThumbnail: 'https://drive.google.com/thumbnail?id=1-8BrTMFSH4qY0r9pfQ_4jxRs9kmDGrgO&sz=w480',
     duration: '11:00',
     ageRating: 'L',
     categoryId: 'O Incrível Mundo de Gumball',
@@ -1174,7 +1412,7 @@ const initialMockVideos: Video[] = [
 {
     id: 'catbox-gumball-s02e07',
     title: 'O Telefone',
-    externalThumbnail: 'https://drive.google.com/thumbnail?id=17OVe4lSkNe1X5I5jlQLNyBD5XfpBYXBZ&sz=w800',
+    externalThumbnail: 'https://drive.google.com/thumbnail?id=17OVe4lSkNe1X5I5jlQLNyBD5XfpBYXBZ&sz=w480',
     duration: '11:00',
     ageRating: 'L',
     categoryId: 'O Incrível Mundo de Gumball',
@@ -1187,7 +1425,7 @@ const initialMockVideos: Video[] = [
 {
     id: 'catbox-gumball-s02e08',
     title: 'O Trabalho',
-    externalThumbnail: 'https://drive.google.com/thumbnail?id=1DYqSnaIDq6V7TgOLFRctBPXnE-wLOEA_&sz=w800',
+    externalThumbnail: 'https://drive.google.com/thumbnail?id=1DYqSnaIDq6V7TgOLFRctBPXnE-wLOEA_&sz=w480',
     duration: '11:00',
     ageRating: 'L',
     categoryId: 'O Incrível Mundo de Gumball',
@@ -1200,7 +1438,7 @@ const initialMockVideos: Video[] = [
 {
     id: 'catbox-gumball-s02e09',
     title: 'Dia das Bruxas',
-    externalThumbnail: 'https://drive.google.com/thumbnail?id=1Q3zzcEaCAjcdZSG9bkOBo1sVX6-VwKrk&sz=w800',
+    externalThumbnail: 'https://drive.google.com/thumbnail?id=1Q3zzcEaCAjcdZSG9bkOBo1sVX6-VwKrk&sz=w480',
     duration: '11:00',
     ageRating: 'L',
     categoryId: 'O Incrível Mundo de Gumball',
@@ -1213,7 +1451,7 @@ const initialMockVideos: Video[] = [
 {
     id: 'catbox-gumball-s02e10',
     title: 'O Tesouro',
-    externalThumbnail: 'https://drive.google.com/thumbnail?id=1cz0BOnK2BFvtpTDDM6NHDvtf36IaDlj5&sz=w800',
+    externalThumbnail: 'https://drive.google.com/thumbnail?id=1cz0BOnK2BFvtpTDDM6NHDvtf36IaDlj5&sz=w480',
     duration: '11:00',
     ageRating: 'L',
     categoryId: 'O Incrível Mundo de Gumball',
@@ -1226,7 +1464,7 @@ const initialMockVideos: Video[] = [
 {
     id: 'catbox-gumball-s02e11',
     title: 'O Pedido de Desculpas',
-    externalThumbnail: 'https://drive.google.com/thumbnail?id=1LjkmszpcxlI7Cjmxo6XQ7EWNjvJ4l8hT&sz=w800',
+    externalThumbnail: 'https://drive.google.com/thumbnail?id=1LjkmszpcxlI7Cjmxo6XQ7EWNjvJ4l8hT&sz=w480',
     duration: '11:00',
     ageRating: 'L',
     categoryId: 'O Incrível Mundo de Gumball',
@@ -1239,7 +1477,7 @@ const initialMockVideos: Video[] = [
 {
     id: 'catbox-gumball-s02e12',
     title: 'As Palavras',
-    externalThumbnail: 'https://drive.google.com/thumbnail?id=19yURWY7j_HThtObMagWOl607-7771h7x&sz=w800',
+    externalThumbnail: 'https://drive.google.com/thumbnail?id=19yURWY7j_HThtObMagWOl607-7771h7x&sz=w480',
     duration: '11:00',
     ageRating: 'L',
     categoryId: 'O Incrível Mundo de Gumball',
@@ -1252,7 +1490,7 @@ const initialMockVideos: Video[] = [
 {
     id: 'catbox-gumball-s02e13',
     title: 'O Caveirão',
-    externalThumbnail: 'https://drive.google.com/thumbnail?id=1VoyjTCOR4iPo1bkZUJTOfJ5t8TSTzOq6&sz=w800',
+    externalThumbnail: 'https://drive.google.com/thumbnail?id=1VoyjTCOR4iPo1bkZUJTOfJ5t8TSTzOq6&sz=w480',
     duration: '11:00',
     ageRating: 'L',
     categoryId: 'O Incrível Mundo de Gumball',
@@ -1265,7 +1503,7 @@ const initialMockVideos: Video[] = [
 {
     id: 'catbox-gumball-s02e14',
     title: 'A Aposta',
-    externalThumbnail: 'https://drive.google.com/thumbnail?id=1fONfzT8MuoVBzW-nLqV2p4Zu-uc7-AWZ&sz=w800',
+    externalThumbnail: 'https://drive.google.com/thumbnail?id=1fONfzT8MuoVBzW-nLqV2p4Zu-uc7-AWZ&sz=w480',
     duration: '11:00',
     ageRating: 'L',
     categoryId: 'O Incrível Mundo de Gumball',
@@ -1278,7 +1516,7 @@ const initialMockVideos: Video[] = [
 {
     id: 'catbox-gumball-s02e15',
     title: 'O Natal',
-    externalThumbnail: 'https://drive.google.com/thumbnail?id=1-0cNolx03HdmCDtxpYIPGNoVmZqVx-tK&sz=w800',
+    externalThumbnail: 'https://drive.google.com/thumbnail?id=1-0cNolx03HdmCDtxpYIPGNoVmZqVx-tK&sz=w480',
     duration: '11:00',
     ageRating: 'L',
     categoryId: 'O Incrível Mundo de Gumball',
@@ -1291,7 +1529,7 @@ const initialMockVideos: Video[] = [
 {
     id: 'catbox-gumball-s02e16',
     title: 'O Relógio',
-    externalThumbnail: 'https://drive.google.com/thumbnail?id=1tvVaR5St5urye6s5pbKSEkB-aJU3gl_Y&sz=w800',
+    externalThumbnail: 'https://drive.google.com/thumbnail?id=1tvVaR5St5urye6s5pbKSEkB-aJU3gl_Y&sz=w480',
     duration: '11:00',
     ageRating: 'L',
     categoryId: 'O Incrível Mundo de Gumball',
@@ -1304,7 +1542,7 @@ const initialMockVideos: Video[] = [
 {
     id: 'catbox-gumball-s02e17',
     title: 'O Caipira',
-    externalThumbnail: 'https://drive.google.com/thumbnail?id=1FEPFdB6UB3gSUBHmYe2msHtbeSnyL60U&sz=w800',
+    externalThumbnail: 'https://drive.google.com/thumbnail?id=1FEPFdB6UB3gSUBHmYe2msHtbeSnyL60U&sz=w480',
     duration: '11:00',
     ageRating: 'L',
     categoryId: 'O Incrível Mundo de Gumball',
@@ -1317,7 +1555,7 @@ const initialMockVideos: Video[] = [
 {
     id: 'catbox-gumball-s02e18',
     title: 'O Vacilão',
-    externalThumbnail: 'https://drive.google.com/thumbnail?id=1jT8Yyfkfx2-dPMR9nYhRdjJgXfmHZobt&sz=w800',
+    externalThumbnail: 'https://drive.google.com/thumbnail?id=1jT8Yyfkfx2-dPMR9nYhRdjJgXfmHZobt&sz=w480',
     duration: '11:00',
     ageRating: 'L',
     categoryId: 'O Incrível Mundo de Gumball',
@@ -1330,7 +1568,7 @@ const initialMockVideos: Video[] = [
 {
     id: 'catbox-gumball-s02e19',
     title: 'A Autoridade',
-    externalThumbnail: 'https://drive.google.com/thumbnail?id=1Mb6pJzJkK_e5bWod6qNtsyF6od-rvS5E&sz=w800',
+    externalThumbnail: 'https://drive.google.com/thumbnail?id=1Mb6pJzJkK_e5bWod6qNtsyF6od-rvS5E&sz=w480',
     duration: '11:00',
     ageRating: 'L',
     categoryId: 'O Incrível Mundo de Gumball',
@@ -1343,7 +1581,7 @@ const initialMockVideos: Video[] = [
 {
     id: 'catbox-gumball-s02e20',
     title: 'O Vírus',
-    externalThumbnail: 'https://drive.google.com/thumbnail?id=1tEoJXAjUg1yYqb1iQ7GAa_kL97BtEP35&sz=w800',
+    externalThumbnail: 'https://drive.google.com/thumbnail?id=1tEoJXAjUg1yYqb1iQ7GAa_kL97BtEP35&sz=w480',
     duration: '11:00',
     ageRating: 'L',
     categoryId: 'O Incrível Mundo de Gumball',
@@ -1356,7 +1594,7 @@ const initialMockVideos: Video[] = [
 {
     id: 'catbox-gumball-s02e21',
     title: 'O Pônei',
-    externalThumbnail: 'https://drive.google.com/thumbnail?id=1RTswXT9ONKCp5vz0PeVDydNXsYhkGhpZ&sz=w800',
+    externalThumbnail: 'https://drive.google.com/thumbnail?id=1RTswXT9ONKCp5vz0PeVDydNXsYhkGhpZ&sz=w480',
     duration: '11:00',
     ageRating: 'L',
     categoryId: 'O Incrível Mundo de Gumball',
@@ -1369,7 +1607,7 @@ const initialMockVideos: Video[] = [
 {
     id: 'catbox-gumball-s02e22',
     title: 'O Herói',
-    externalThumbnail: 'https://drive.google.com/thumbnail?id=1064AJz417b44u1c1GgeX_4mbEZSVh9MB&sz=w800',
+    externalThumbnail: 'https://drive.google.com/thumbnail?id=1064AJz417b44u1c1GgeX_4mbEZSVh9MB&sz=w480',
     duration: '11:00',
     ageRating: 'L',
     categoryId: 'O Incrível Mundo de Gumball',
@@ -1382,7 +1620,7 @@ const initialMockVideos: Video[] = [
 {
     id: 'catbox-gumball-s02e23',
     title: 'O Sonho',
-    externalThumbnail: 'https://drive.google.com/thumbnail?id=1uVuJIgdQC0sXeOmlCkeKoa9iSh_6Umym&sz=w800',
+    externalThumbnail: 'https://drive.google.com/thumbnail?id=1uVuJIgdQC0sXeOmlCkeKoa9iSh_6Umym&sz=w480',
     duration: '11:00',
     ageRating: 'L',
     categoryId: 'O Incrível Mundo de Gumball',
@@ -1395,7 +1633,7 @@ const initialMockVideos: Video[] = [
 {
     id: 'catbox-gumball-s02e24',
     title: 'O Ajudante',
-    externalThumbnail: 'https://drive.google.com/thumbnail?id=1960UoLklv22R-8QpyB9K_t6f9veQncxR&sz=w800',
+    externalThumbnail: 'https://drive.google.com/thumbnail?id=1960UoLklv22R-8QpyB9K_t6f9veQncxR&sz=w480',
     duration: '11:00',
     ageRating: 'L',
     categoryId: 'O Incrível Mundo de Gumball',
@@ -1408,7 +1646,7 @@ const initialMockVideos: Video[] = [
 {
     id: 'catbox-gumball-s02e25',
     title: 'A Foto',
-    externalThumbnail: 'https://drive.google.com/thumbnail?id=1R3wvr0_Dmuzmn0j6hvrJchKYoZRI6_tZ&sz=w800',
+    externalThumbnail: 'https://drive.google.com/thumbnail?id=1R3wvr0_Dmuzmn0j6hvrJchKYoZRI6_tZ&sz=w480',
     duration: '11:00',
     ageRating: 'L',
     categoryId: 'O Incrível Mundo de Gumball',
@@ -1421,7 +1659,7 @@ const initialMockVideos: Video[] = [
 {
     id: 'catbox-gumball-s02e26',
     title: 'A Tornozeleira',
-    externalThumbnail: 'https://drive.google.com/thumbnail?id=1CNgCCnC9APqeKf0Qp0DFaGwx65boR8qb&sz=w800',
+    externalThumbnail: 'https://drive.google.com/thumbnail?id=1CNgCCnC9APqeKf0Qp0DFaGwx65boR8qb&sz=w480',
     duration: '11:00',
     ageRating: 'L',
     categoryId: 'O Incrível Mundo de Gumball',
@@ -1434,7 +1672,7 @@ const initialMockVideos: Video[] = [
 {
     id: 'catbox-gumball-s02e27',
     title: 'A Tempestade',
-    externalThumbnail: 'https://drive.google.com/thumbnail?id=1RUH4mOWkXPSXLhSRyjukrDmydb7POrCh&sz=w800',
+    externalThumbnail: 'https://drive.google.com/thumbnail?id=1RUH4mOWkXPSXLhSRyjukrDmydb7POrCh&sz=w480',
     duration: '11:00',
     ageRating: 'L',
     categoryId: 'O Incrível Mundo de Gumball',
@@ -1447,7 +1685,7 @@ const initialMockVideos: Video[] = [
 {
     id: 'catbox-gumball-s02e28',
     title: 'A Lição',
-    externalThumbnail: 'https://drive.google.com/thumbnail?id=1mL-jxj_W9jEWIrKaxZr7ds4rq9VGxUYj&sz=w800',
+    externalThumbnail: 'https://drive.google.com/thumbnail?id=1mL-jxj_W9jEWIrKaxZr7ds4rq9VGxUYj&sz=w480',
     duration: '11:00',
     ageRating: 'L',
     categoryId: 'O Incrível Mundo de Gumball',
@@ -1460,7 +1698,7 @@ const initialMockVideos: Video[] = [
 {
     id: 'catbox-gumball-s02e29',
     title: 'O Jogo',
-    externalThumbnail: 'https://drive.google.com/thumbnail?id=1NIwTt8rDma1cX57pqXGLqGwRZy6KiKm5&sz=w800',
+    externalThumbnail: 'https://drive.google.com/thumbnail?id=1NIwTt8rDma1cX57pqXGLqGwRZy6KiKm5&sz=w480',
     duration: '11:00',
     ageRating: 'L',
     categoryId: 'O Incrível Mundo de Gumball',
@@ -1473,7 +1711,7 @@ const initialMockVideos: Video[] = [
 {
     id: 'catbox-gumball-s02e30',
     title: 'O Limite',
-    externalThumbnail: 'https://drive.google.com/thumbnail?id=1-DjHxdKMp01F36zzSSXRA6h9aHRnAbja&sz=w800',
+    externalThumbnail: 'https://drive.google.com/thumbnail?id=1-DjHxdKMp01F36zzSSXRA6h9aHRnAbja&sz=w480',
     duration: '11:00',
     ageRating: 'L',
     categoryId: 'O Incrível Mundo de Gumball',
@@ -1486,7 +1724,7 @@ const initialMockVideos: Video[] = [
 {
     id: 'catbox-gumball-s02e31',
     title: 'A Voz',
-    externalThumbnail: 'https://drive.google.com/thumbnail?id=1Vj_TzJhQF0n26ToM3YULZJTV9PxtjZsm&sz=w800',
+    externalThumbnail: 'https://drive.google.com/thumbnail?id=1Vj_TzJhQF0n26ToM3YULZJTV9PxtjZsm&sz=w480',
     duration: '11:00',
     ageRating: 'L',
     categoryId: 'O Incrível Mundo de Gumball',
@@ -1499,7 +1737,7 @@ const initialMockVideos: Video[] = [
 {
     id: 'catbox-gumball-s02e32',
     title: 'A Promessa',
-    externalThumbnail: 'https://drive.google.com/thumbnail?id=10YYMZUVYP20YGhIGt4K3MMpadM6AsCVT&sz=w800',
+    externalThumbnail: 'https://drive.google.com/thumbnail?id=10YYMZUVYP20YGhIGt4K3MMpadM6AsCVT&sz=w480',
     duration: '11:00',
     ageRating: 'L',
     categoryId: 'O Incrível Mundo de Gumball',
@@ -1512,7 +1750,7 @@ const initialMockVideos: Video[] = [
 {
     id: 'catbox-gumball-s02e33',
     title: 'A Caixa',
-    externalThumbnail: 'https://drive.google.com/thumbnail?id=1GglobbedB2uXdawAMtgKSLK7YLQHr6ZE&sz=w800',
+    externalThumbnail: 'https://drive.google.com/thumbnail?id=1GglobbedB2uXdawAMtgKSLK7YLQHr6ZE&sz=w480',
     duration: '11:00',
     ageRating: 'L',
     categoryId: 'O Incrível Mundo de Gumball',
@@ -1525,7 +1763,7 @@ const initialMockVideos: Video[] = [
 {
     id: 'catbox-gumball-s02e34',
     title: 'O Som',
-    externalThumbnail: 'https://drive.google.com/thumbnail?id=1OawKe1kweWXOLflMOr7sB4UZWWQTWQ8V&sz=w800',
+    externalThumbnail: 'https://drive.google.com/thumbnail?id=1OawKe1kweWXOLflMOr7sB4UZWWQTWQ8V&sz=w480',
     duration: '11:00',
     ageRating: 'L',
     categoryId: 'O Incrível Mundo de Gumball',
@@ -1538,7 +1776,7 @@ const initialMockVideos: Video[] = [
 {
     id: 'catbox-gumball-s02e35',
     title: 'A Fita',
-    externalThumbnail: 'https://drive.google.com/thumbnail?id=1TGjetAYtOT1DnnRlKxnxogp1GffOldVI&sz=w800',
+    externalThumbnail: 'https://drive.google.com/thumbnail?id=1TGjetAYtOT1DnnRlKxnxogp1GffOldVI&sz=w480',
     duration: '11:00',
     ageRating: 'L',
     categoryId: 'O Incrível Mundo de Gumball',
@@ -1551,7 +1789,7 @@ const initialMockVideos: Video[] = [
 {
     id: 'catbox-gumball-s02e36',
     title: 'Os Casacos',
-    externalThumbnail: 'https://drive.google.com/thumbnail?id=1dt4jzmZkgW-6jMsa7nSXHRJFOkyZNShT&sz=w800',
+    externalThumbnail: 'https://drive.google.com/thumbnail?id=1dt4jzmZkgW-6jMsa7nSXHRJFOkyZNShT&sz=w480',
     duration: '11:00',
     ageRating: 'L',
     categoryId: 'O Incrível Mundo de Gumball',
@@ -1564,7 +1802,7 @@ const initialMockVideos: Video[] = [
 {
     id: 'catbox-gumball-s02e37',
     title: 'A Internet',
-    externalThumbnail: 'https://drive.google.com/thumbnail?id=1luJ4ihqYVu-aRNmuuuVwqR2z2OzVcC7o&sz=w800',
+    externalThumbnail: 'https://drive.google.com/thumbnail?id=1luJ4ihqYVu-aRNmuuuVwqR2z2OzVcC7o&sz=w480',
     duration: '11:00',
     ageRating: 'L',
     categoryId: 'O Incrível Mundo de Gumball',
@@ -1577,7 +1815,7 @@ const initialMockVideos: Video[] = [
 {
     id: 'catbox-gumball-s02e38',
     title: 'O Plano',
-    externalThumbnail: 'https://drive.google.com/thumbnail?id=1akUXBbXHJBj1n_n_dv8i8h8MNxPYKhVL&sz=w800',
+    externalThumbnail: 'https://drive.google.com/thumbnail?id=1akUXBbXHJBj1n_n_dv8i8h8MNxPYKhVL&sz=w480',
     duration: '11:00',
     ageRating: 'L',
     categoryId: 'O Incrível Mundo de Gumball',
@@ -1590,7 +1828,7 @@ const initialMockVideos: Video[] = [
 {
     id: 'catbox-gumball-s02e39',
     title: 'O Mundo',
-    externalThumbnail: 'https://drive.google.com/thumbnail?id=1BfWmKFinyVd8lxkcuyVa72juVikgydz9&sz=w800',
+    externalThumbnail: 'https://drive.google.com/thumbnail?id=1BfWmKFinyVd8lxkcuyVa72juVikgydz9&sz=w480',
     duration: '11:00',
     ageRating: 'L',
     categoryId: 'O Incrível Mundo de Gumball',
@@ -1603,7 +1841,7 @@ const initialMockVideos: Video[] = [
 {
     id: 'catbox-gumball-s02e40',
     title: 'O Final',
-    externalThumbnail: 'https://drive.google.com/thumbnail?id=1BDwe2d0vGc8fwSJsZG6HiBIUPnkbd_qo&sz=w800',
+    externalThumbnail: 'https://drive.google.com/thumbnail?id=1BDwe2d0vGc8fwSJsZG6HiBIUPnkbd_qo&sz=w480',
     duration: '11:00',
     ageRating: 'L',
     categoryId: 'O Incrível Mundo de Gumball',
@@ -1638,7 +1876,9 @@ const initialMockVideos: Video[] = [
     subcategoryId: 'O Incrível Mundo de Gumball - Temporada 3',
     category: 'O Incrível Mundo de Gumball',
     description: '',
-    videoUrl: `https://archive.org/download/tawog-3/${encodeURIComponent(fileName)}`,
+    videoUrl: episodeNumber === '02'
+      ? 'https://visiontv.shop/series/340569/452831/72358.mp4'
+      : `https://archive.org/download/tawog-3/${encodeURIComponent(fileName)}`,
   };
 }),
 
@@ -1921,7 +2161,7 @@ const initialMockVideos: Video[] = [
     subcategoryId: 'O Incrível Mundo de Gumball - Temporada 4',
     category: 'O Incrível Mundo de Gumball',
     description: '',
-    videoUrl: 'https://archive.org/download/tawog-4/S04e14%20-%20O%20Rom%C3%A2ntico%20%5B720P%5D.mp4',
+    videoUrl: 'https://visiontv.shop/series/340569/452831/72410.mp4',
 },
 
 {
@@ -2025,7 +2265,7 @@ const initialMockVideos: Video[] = [
     subcategoryId: 'O Incrível Mundo de Gumball - Temporada 4',
     category: 'O Incrível Mundo de Gumball',
     description: '',
-    videoUrl: 'https://archive.org/download/tawog-4/S04e22%20-%20A%20Namorada%20%5B1080P%5D.mp4',
+    videoUrl: 'https://visiontv.shop/series/340569/452831/72418.mp4',
 },
 
 {
@@ -2326,7 +2566,7 @@ const initialMockVideos: Video[] = [
 {
     id: 'yt-vUNWuC18KsM',
     title: TURMA_DA_MONICA_MOVIE_TITLE,
-    externalThumbnail: 'https://drive.google.com/thumbnail?id=1ZdacilAHAS7O5_lz4uywoKkhIPyQzDY6&sz=w800',
+    externalThumbnail: 'https://drive.google.com/thumbnail?id=1ZdacilAHAS7O5_lz4uywoKkhIPyQzDY6&sz=w480',
     duration: '1:20:12',
     ageRating: 'L',
     categoryId: TURMA_DA_MONICA_CATEGORY_ID,
@@ -2505,20 +2745,28 @@ const initialMockVideos: Video[] = [
 })),
 
 ].map(video => {
+  const season1Episode = video.id.match(/^filegarden-gumball-s01e(\d{2})$/)?.[1];
   const season3Episode = video.id.match(/^archive-gumball-s03e(\d{2})$/)?.[1];
   const season4Episode = video.id.match(/^archive-gumball-s04e(\d{2})$/)?.[1];
   const season5Episode = video.id.match(/^archive-gumball-s05e(\d{2})$/)?.[1];
-  const replacementUrl = season3Episode
-    ? GUMBALL_SEASON_3_REPLACEMENT_URLS[season3Episode]
-    : season4Episode
-      ? GUMBALL_SEASON_4_REPLACEMENT_URLS[season4Episode]
-      : season5Episode
-        ? GUMBALL_SEASON_5_REPLACEMENT_URLS[season5Episode]
-        : undefined;
+  const replacementUrl = season1Episode
+    ? GUMBALL_SEASON_1_REPLACEMENT_URLS[season1Episode]
+    : season3Episode
+      ? GUMBALL_SEASON_3_REPLACEMENT_URLS[season3Episode]
+      : season4Episode
+        ? GUMBALL_SEASON_4_REPLACEMENT_URLS[season4Episode]
+        : season5Episode
+          ? GUMBALL_SEASON_5_REPLACEMENT_URLS[season5Episode]
+          : undefined;
   return replacementUrl ? { ...video, videoUrl: replacementUrl } : video;
 });
 
 const CATEGORIES: Category[] = [
+  { id: HORA_DE_AVENTURA_CATEGORY_ID, name: HORA_DE_AVENTURA_CATEGORY_ID },
+  { id: APENAS_UM_SHOW_CATEGORY_ID, name: APENAS_UM_SHOW_CATEGORY_ID },
+  { id: APENAS_UM_SHOW_SEASON_1_ID, name: 'Temporada 1', parentId: APENAS_UM_SHOW_CATEGORY_ID },
+  { id: THE_LOUD_HOUSE_CATEGORY_ID, name: THE_LOUD_HOUSE_CATEGORY_ID },
+  { id: THE_LOUD_HOUSE_SEASON_1_ID, name: 'Temporada 1', parentId: THE_LOUD_HOUSE_CATEGORY_ID },
   { id: UNDER_CHIBI_CATEGORY_ID, name: UNDER_CHIBI_CATEGORY_ID },
   { id: UNDER_CHIBI_SEASON_1_ID, name: 'Temporada 1', parentId: UNDER_CHIBI_CATEGORY_ID },
   { id: MURDER_DRONES_CATEGORY_ID, name: MURDER_DRONES_CATEGORY_ID },
@@ -2601,78 +2849,120 @@ const CATEGORIES: Category[] = [
 ];
 
 const CATEGORY_COVER_IMAGES: Record<string, string> = {
-  [UNDER_CHIBI_CATEGORY_ID]: 'https://drive.google.com/thumbnail?id=1ZP_3FiFCXrsWzsE2n1HLulssW2mDudMp&sz=w1600',
-  [MURDER_DRONES_CATEGORY_ID]: 'https://drive.google.com/thumbnail?id=1b6EUnWgur6cJyI6fJSm8jpXs8lB05f-1&sz=w1600',
-  [DIGITAL_CIRCUS_SIDESHOW_CATEGORY_ID]: 'https://drive.google.com/thumbnail?id=1GdnBirHpK1PJyz26lPhqOEYwyCXuLFhq&sz=w1600',
-  [DARWIN_YEARBOOK_CATEGORY_ID]: 'https://drive.google.com/thumbnail?id=10MQtdBZv7nNHxFHADJEO0GP4xSbKAhXn&sz=w1600',
-  [UNDER_UNDERGROUNDS_CATEGORY_ID]: 'https://drive.google.com/thumbnail?id=14OBt-aOgdbC3FLb1WOJhtZpkJuLrewTX&sz=w1600',
-  [TURMA_BATATINHA_CATEGORY_ID]: 'https://drive.google.com/thumbnail?id=1ZZwhUqaUDeX_y7ZqgAC1WzmbMPadSMlQ&sz=w1600',
+  [HORA_DE_AVENTURA_CATEGORY_ID]: 'https://drive.google.com/thumbnail?id=1KPrkVXTU_vEVyVvzl0awC7a_toV0neGw&sz=w640',
+  [APENAS_UM_SHOW_CATEGORY_ID]: APENAS_UM_SHOW_CATALOG_COVER,
+  [THE_LOUD_HOUSE_CATEGORY_ID]: 'https://drive.google.com/thumbnail?id=1LlStXUl0cffPigeOMIqqORUQ25o3CmDH&sz=w640',
+  [UNDER_CHIBI_CATEGORY_ID]: 'https://drive.google.com/thumbnail?id=1ZP_3FiFCXrsWzsE2n1HLulssW2mDudMp&sz=w640',
+  [MURDER_DRONES_CATEGORY_ID]: 'https://drive.google.com/thumbnail?id=1b6EUnWgur6cJyI6fJSm8jpXs8lB05f-1&sz=w640',
+  [DIGITAL_CIRCUS_SIDESHOW_CATEGORY_ID]: 'https://drive.google.com/thumbnail?id=1GdnBirHpK1PJyz26lPhqOEYwyCXuLFhq&sz=w640',
+  [DARWIN_YEARBOOK_CATEGORY_ID]: 'https://drive.google.com/thumbnail?id=10MQtdBZv7nNHxFHADJEO0GP4xSbKAhXn&sz=w640',
+  [UNDER_UNDERGROUNDS_CATEGORY_ID]: 'https://drive.google.com/thumbnail?id=14OBt-aOgdbC3FLb1WOJhtZpkJuLrewTX&sz=w640',
+  [TURMA_BATATINHA_CATEGORY_ID]: 'https://drive.google.com/thumbnail?id=1ZZwhUqaUDeX_y7ZqgAC1WzmbMPadSMlQ&sz=w640',
   [TURMA_BATATINHA_CONFLICTS_CATEGORY_ID]: TURMA_BATATINHA_CONFLICTS_CATALOG_COVER,
-  [MUNDO_TORAJO_CATEGORY_ID]: 'https://drive.google.com/thumbnail?id=1HpMaWA5avxOIKlOHwWWTciBM0_zwkLa2&sz=w1600',
-  [CARTOON_NETWORK_COLLECTION_ID]: 'https://drive.google.com/thumbnail?id=1sJJiBwPBQDLSaujOizxdAR3NaSoaFIg_&sz=w1600',
-  Oswaldo: 'https://drive.google.com/thumbnail?id=1CW_gy5bu7c_ISjByRK-fDTeDvdzRUuHV&sz=w1600',
-  [STRANGE_GUMBALL_CATEGORY_ID]: 'https://drive.google.com/thumbnail?id=1iEvm1sMgYHO20bylR0nrnO-eyzT8LIwF&sz=w1600',
-  [ZICA_CATEGORY_ID]: 'https://drive.google.com/thumbnail?id=1KGnWb9H5SRj2OwGGi4l_8PFsFkwpBMGP&sz=w1600',
-  'O Incrível Circo Digital': 'https://drive.google.com/thumbnail?id=1p09aGoHWJTfkenqP4DtXyagPQPDAVuqV&sz=w1600',
-  'O Incrível Mundo de Gumball': 'https://drive.google.com/thumbnail?id=1KuvDUK4I1-C6JA2ZrvOBHJ7OYTh6Z2Em&sz=w1600',
+  [MUNDO_TORAJO_CATEGORY_ID]: 'https://drive.google.com/thumbnail?id=1HpMaWA5avxOIKlOHwWWTciBM0_zwkLa2&sz=w640',
+  [CARTOON_NETWORK_COLLECTION_ID]: 'https://drive.google.com/thumbnail?id=1sJJiBwPBQDLSaujOizxdAR3NaSoaFIg_&sz=w640',
+  Oswaldo: 'https://drive.google.com/thumbnail?id=1CW_gy5bu7c_ISjByRK-fDTeDvdzRUuHV&sz=w640',
+  [STRANGE_GUMBALL_CATEGORY_ID]: 'https://drive.google.com/thumbnail?id=1iEvm1sMgYHO20bylR0nrnO-eyzT8LIwF&sz=w640',
+  [ZICA_CATEGORY_ID]: 'https://drive.google.com/thumbnail?id=1KGnWb9H5SRj2OwGGi4l_8PFsFkwpBMGP&sz=w640',
+  'O Incrível Circo Digital': 'https://drive.google.com/thumbnail?id=1p09aGoHWJTfkenqP4DtXyagPQPDAVuqV&sz=w640',
+  'O Incrível Mundo de Gumball': 'https://drive.google.com/thumbnail?id=1KuvDUK4I1-C6JA2ZrvOBHJ7OYTh6Z2Em&sz=w640',
   [GUMBALL_CHRONICLES_CATEGORY_ID]: GUMBALL_CHRONICLES_CATALOG_COVER,
-  [TURMA_DA_MONICA_CATEGORY_ID]: 'https://drive.google.com/thumbnail?id=1kmPlolUISYaP0ap2voRt1cIrdOGQLYdH&sz=w1600',
+  [TURMA_DA_MONICA_CATEGORY_ID]: 'https://drive.google.com/thumbnail?id=1kmPlolUISYaP0ap2voRt1cIrdOGQLYdH&sz=w640',
 };
 
 const SERIES_HERO_IMAGES: Record<string, string> = {
-  [UNDER_CHIBI_CATEGORY_ID]: 'https://drive.google.com/thumbnail?id=1NtCek-yYdhyVketC8GGepgI5LdwoyxDD&sz=w1600',
-  [MURDER_DRONES_CATEGORY_ID]: 'https://drive.google.com/thumbnail?id=1t4stKlqK3b69cwk4mGz-5b3Fo8UfU-J9&sz=w1600',
-  [DIGITAL_CIRCUS_SIDESHOW_CATEGORY_ID]: 'https://drive.google.com/thumbnail?id=1hLzzgs39hb7-I1KdrbiNIMhbjpGUvSGV&sz=w1600',
-  [DARWIN_YEARBOOK_CATEGORY_ID]: 'https://drive.google.com/thumbnail?id=1OHisSUUPA6EtEJIyGJR6gExLBq4v2NIf&sz=w1600',
-  [UNDER_UNDERGROUNDS_CATEGORY_ID]: 'https://drive.google.com/thumbnail?id=1o57G1kbD6TzOXmwqZaK1s9nn-sJm639n&sz=w1600',
-  [TURMA_BATATINHA_CATEGORY_ID]: 'https://drive.google.com/thumbnail?id=1bFTpilINM0c6tsUUyMHs-z8wl2TvJZZ7&sz=w1600',
+  [HORA_DE_AVENTURA_CATEGORY_ID]: 'https://drive.google.com/thumbnail?id=14XejfYuvQdDACtjqQoBqTtysOVHqdhO8&sz=w640',
+  [APENAS_UM_SHOW_CATEGORY_ID]: APENAS_UM_SHOW_HERO_COVER,
+  [THE_LOUD_HOUSE_CATEGORY_ID]: 'https://drive.google.com/thumbnail?id=158ZY_IhNNfsuHDSxluxRwYt1Eem6oPZN&sz=w640',
+  [UNDER_CHIBI_CATEGORY_ID]: 'https://drive.google.com/thumbnail?id=1NtCek-yYdhyVketC8GGepgI5LdwoyxDD&sz=w640',
+  [MURDER_DRONES_CATEGORY_ID]: 'https://drive.google.com/thumbnail?id=1t4stKlqK3b69cwk4mGz-5b3Fo8UfU-J9&sz=w640',
+  [DIGITAL_CIRCUS_SIDESHOW_CATEGORY_ID]: 'https://drive.google.com/thumbnail?id=1hLzzgs39hb7-I1KdrbiNIMhbjpGUvSGV&sz=w640',
+  [DARWIN_YEARBOOK_CATEGORY_ID]: 'https://drive.google.com/thumbnail?id=1OHisSUUPA6EtEJIyGJR6gExLBq4v2NIf&sz=w640',
+  [UNDER_UNDERGROUNDS_CATEGORY_ID]: 'https://drive.google.com/thumbnail?id=1o57G1kbD6TzOXmwqZaK1s9nn-sJm639n&sz=w640',
+  [TURMA_BATATINHA_CATEGORY_ID]: 'https://drive.google.com/thumbnail?id=1bFTpilINM0c6tsUUyMHs-z8wl2TvJZZ7&sz=w640',
   [TURMA_BATATINHA_CONFLICTS_CATEGORY_ID]: TURMA_BATATINHA_CONFLICTS_HERO_COVER,
-  [MUNDO_TORAJO_CATEGORY_ID]: 'https://drive.google.com/thumbnail?id=120qZBGmwhEjDYYKz4eKBOa6VGlCeNizm&sz=w1600',
-  Oswaldo: 'https://drive.google.com/thumbnail?id=1GGr5aBkqasMKH5h1JDHuSANzTC27Ps7Z&sz=w1600',
-  [STRANGE_GUMBALL_CATEGORY_ID]: 'https://drive.google.com/thumbnail?id=1pAjgScj7ayJ1zW6yXIO5RoagXxtyCb_S&sz=w1600',
-  [ZICA_CATEGORY_ID]: 'https://drive.google.com/thumbnail?id=18hawppxwf7kBU49FfBlTrrjqTDTOcwYk&sz=w1600',
-  'O Incrível Circo Digital': 'https://drive.google.com/thumbnail?id=1A7bYFqgncJtL83BnsPZ8VnRNG6nLBC1i&sz=w1600',
-  'O Incrível Mundo de Gumball': 'https://drive.google.com/thumbnail?id=1Pgy2ZlGu6S8AMCPpOkXaI8u5Rswre4Hm&sz=w1600',
+  [MUNDO_TORAJO_CATEGORY_ID]: 'https://drive.google.com/thumbnail?id=120qZBGmwhEjDYYKz4eKBOa6VGlCeNizm&sz=w640',
+  Oswaldo: 'https://drive.google.com/thumbnail?id=1GGr5aBkqasMKH5h1JDHuSANzTC27Ps7Z&sz=w640',
+  [STRANGE_GUMBALL_CATEGORY_ID]: 'https://drive.google.com/thumbnail?id=1pAjgScj7ayJ1zW6yXIO5RoagXxtyCb_S&sz=w640',
+  [ZICA_CATEGORY_ID]: 'https://drive.google.com/thumbnail?id=18hawppxwf7kBU49FfBlTrrjqTDTOcwYk&sz=w640',
+  'O Incrível Circo Digital': 'https://drive.google.com/thumbnail?id=1A7bYFqgncJtL83BnsPZ8VnRNG6nLBC1i&sz=w640',
+  'O Incrível Mundo de Gumball': 'https://drive.google.com/thumbnail?id=1Pgy2ZlGu6S8AMCPpOkXaI8u5Rswre4Hm&sz=w640',
   [GUMBALL_CHRONICLES_CATEGORY_ID]: GUMBALL_CHRONICLES_HERO_COVER,
-  [TURMA_DA_MONICA_CATEGORY_ID]: 'https://drive.google.com/thumbnail?id=1ZdacilAHAS7O5_lz4uywoKkhIPyQzDY6&sz=w1600',
+  [TURMA_DA_MONICA_CATEGORY_ID]: 'https://drive.google.com/thumbnail?id=1ZdacilAHAS7O5_lz4uywoKkhIPyQzDY6&sz=w640',
 };
 
 const CATEGORY_LOGOS: Record<string, string> = {
-  [UNDER_CHIBI_CATEGORY_ID]: 'https://drive.google.com/thumbnail?id=1h51RPyn7OakPOu5JZMps5I6lK4Ie2vH_&sz=w800',
-  [MURDER_DRONES_CATEGORY_ID]: 'https://drive.google.com/thumbnail?id=15_EG5rBkbGKrK_RSfRjcL5unqIQaLMOt&sz=w800',
-  [DIGITAL_CIRCUS_SIDESHOW_CATEGORY_ID]: 'https://drive.google.com/thumbnail?id=1DExtHNzLdFs7IaHi-Ox6BwMdy6qImSIS&sz=w800',
-  [DARWIN_YEARBOOK_CATEGORY_ID]: 'https://drive.google.com/thumbnail?id=1BXTG55tKrNwdzTJDe8LqV_TK9x0ooboT&sz=w800',
-  [UNDER_UNDERGROUNDS_CATEGORY_ID]: 'https://drive.google.com/thumbnail?id=1RCcb_O-q2ghDthVkpJAJBk-odVjRWBMS&sz=w800',
-  [TURMA_BATATINHA_CATEGORY_ID]: 'https://drive.google.com/thumbnail?id=1EtrztwcBvRkz3Sk71CMNcutELLGWKh57&sz=w800',
+  [HORA_DE_AVENTURA_CATEGORY_ID]: 'https://drive.google.com/thumbnail?id=1gI4MxCC9NYm7MVwp4PJ9Q_HpC-5kaITh&sz=w480',
+  [APENAS_UM_SHOW_CATEGORY_ID]: APENAS_UM_SHOW_LOGO,
+  [THE_LOUD_HOUSE_CATEGORY_ID]: 'https://drive.google.com/thumbnail?id=1Ul6m_ypJeKNha9jcH1WpT91AcJ-n4435&sz=w480',
+  [UNDER_CHIBI_CATEGORY_ID]: 'https://drive.google.com/thumbnail?id=1h51RPyn7OakPOu5JZMps5I6lK4Ie2vH_&sz=w480',
+  [MURDER_DRONES_CATEGORY_ID]: 'https://drive.google.com/thumbnail?id=15_EG5rBkbGKrK_RSfRjcL5unqIQaLMOt&sz=w480',
+  [DIGITAL_CIRCUS_SIDESHOW_CATEGORY_ID]: 'https://drive.google.com/thumbnail?id=1DExtHNzLdFs7IaHi-Ox6BwMdy6qImSIS&sz=w480',
+  [DARWIN_YEARBOOK_CATEGORY_ID]: 'https://drive.google.com/thumbnail?id=1BXTG55tKrNwdzTJDe8LqV_TK9x0ooboT&sz=w480',
+  [UNDER_UNDERGROUNDS_CATEGORY_ID]: 'https://drive.google.com/thumbnail?id=1RCcb_O-q2ghDthVkpJAJBk-odVjRWBMS&sz=w480',
+  [TURMA_BATATINHA_CATEGORY_ID]: 'https://drive.google.com/thumbnail?id=1EtrztwcBvRkz3Sk71CMNcutELLGWKh57&sz=w480',
   [TURMA_BATATINHA_CONFLICTS_CATEGORY_ID]: TURMA_BATATINHA_CONFLICTS_LOGO,
-  [MUNDO_TORAJO_CATEGORY_ID]: 'https://drive.google.com/thumbnail?id=1G0duZ66TduGunJbxcN7R15Mc2FnN3eIT&sz=w800',
-  Oswaldo: 'https://drive.google.com/thumbnail?id=159TFW1Lub9nqMFDU_ZQR_Q9iu6FQCVdO&sz=w800',
-  [STRANGE_GUMBALL_CATEGORY_ID]: 'https://drive.google.com/thumbnail?id=1pnXDOMqtG4ZVYrY6plWztDa5DDFJ1jQe&sz=w800',
-  [ZICA_CATEGORY_ID]: 'https://drive.google.com/thumbnail?id=14Jg1jjDTMDuYS6m5T7Gt1RRtCt9nUlPg&sz=w800',
-  'O Incrível Circo Digital': 'https://drive.google.com/thumbnail?id=1cM73JzJYpw7-hVBEqW--A5NpQpSbm-uD&sz=w800',
-  'O Incrível Mundo de Gumball': 'https://drive.google.com/thumbnail?id=1DNYvdJoX-o2cVg-YpmCyWZJbS0WIGFZ3&sz=w800',
+  [MUNDO_TORAJO_CATEGORY_ID]: 'https://drive.google.com/thumbnail?id=1G0duZ66TduGunJbxcN7R15Mc2FnN3eIT&sz=w480',
+  Oswaldo: 'https://drive.google.com/thumbnail?id=159TFW1Lub9nqMFDU_ZQR_Q9iu6FQCVdO&sz=w480',
+  [STRANGE_GUMBALL_CATEGORY_ID]: 'https://drive.google.com/thumbnail?id=1pnXDOMqtG4ZVYrY6plWztDa5DDFJ1jQe&sz=w480',
+  [ZICA_CATEGORY_ID]: 'https://drive.google.com/thumbnail?id=14Jg1jjDTMDuYS6m5T7Gt1RRtCt9nUlPg&sz=w480',
+  'O Incrível Circo Digital': 'https://drive.google.com/thumbnail?id=1cM73JzJYpw7-hVBEqW--A5NpQpSbm-uD&sz=w480',
+  'O Incrível Mundo de Gumball': 'https://drive.google.com/thumbnail?id=1DNYvdJoX-o2cVg-YpmCyWZJbS0WIGFZ3&sz=w480',
   [GUMBALL_CHRONICLES_CATEGORY_ID]: GUMBALL_CHRONICLES_LOGO,
-  [TURMA_DA_MONICA_CATEGORY_ID]: 'https://drive.google.com/thumbnail?id=1unQbqtLRoS4UzhfTsPjEECvz69MgPkf6&sz=w800',
+  [TURMA_DA_MONICA_CATEGORY_ID]: 'https://drive.google.com/thumbnail?id=1unQbqtLRoS4UzhfTsPjEECvz69MgPkf6&sz=w480',
 };
 
 const SERIES_DESCRIPTIONS: Record<string, string> = {
+  [GUMBALL_CHRONICLES_CATEGORY_ID]: 'Em As Crônicas de Gumball, a família Watterson e os moradores de Elmore se reúnem em oito episódios especiais que misturam cenas inéditas com os momentos mais hilários e absurdos das seis primeiras temporadas de O Incrível Mundo de Gumball. De mistérios assombrados e campanhas para presidente da escola até a árvore genealógica maluca dos Watterson, cada capítulo transforma lembranças clássicas em uma nova confusão.',
+  [STRANGE_GUMBALL_CATEGORY_ID]: 'A família Watterson está de volta em O Mundo Maravilhosamente Estranho de Gumball! Na bizarra cidade de Elmore, onde a lógica nunca faz sentido, o gato azul Gumball e seu irmão peixe-dourado Darwin arrastam a irmã Anais, os pais Nicole e Richard e toda a vizinhança para confusões inéditas — desde enfrentar um império maligno de fast-food e uma inteligência artificial apaixonada até tentar impedir João Banana de usar calças.',
+  [UNDER_UNDERGROUNDS_CATEGORY_ID]: 'Depois de ser expulso de sua banda por não ser considerado "descolado" o bastante, o guitarrista Heitor Villa-Lobos acaba caindo acidentalmente em um bueiro em obras e vai parar no Mundo Underground. Nesse universo subterrâneo habitado por criaturas mutantes peculiares, ele é acolhido por Layla, Bob e Lud, tornando-se o novo guitarrista da banda Os Under-Undergrounds enquanto busca um jeito de voltar para casa.',
+  [DIGITAL_CIRCUS_SIDESHOW_CATEGORY_ID]: 'Derivada do fenômeno O Incrível Circo Digital, Digital Circus: Sideshow reúne Pomni, Jax, Ragatha, Gangle, Kinger, Zooble e o mestre de cerimônias Caine em sete episódios curtos e canônicos. A minissérie explora missões paralelas, bastidores e momentos inéditos da vida dos personagens antes, durante e depois da trama principal — sempre com o mesmo humor surreal e imprevisível.',
+  [UNDER_CHIBI_CATEGORY_ID]: 'Derivada da animação brasileira Os Under-Undergrounds, Under Chibi transforma Heitor, Layla e o restante da banda em adoráveis versões chibi. Em episódios curtinhos e dinâmicos, o grupo encara situações do dia a dia — como ensaios caóticos e receitas improvisadas — sempre com muito humor, música e energia.',
+  [MURDER_DRONES_CATEGORY_ID]: 'No exoplaneta congelado Copper 9, os humanos foram extintos e os robôs operários (Worker Drones) vivem escondidos atrás de portas blindadas para escapar dos Drones de Desmontagem — máquinas assassinas enviadas pela megacorporação JCJenson. Cansada de se esconder, a jovem e rebelde Uzi decide contra-atacar, mas acaba formando uma aliança improvável com N, um drone assassino atrapalhado e surpreendentemente amigável.',
+  [THE_LOUD_HOUSE_CATEGORY_ID]: 'Lincoln Loud é um garoto de 11 anos que enfrenta um desafio diário nada fácil: ser o único menino em uma família com dez irmãs. Ao lado de seu melhor amigo, Clyde, ele bola planos mirabolantes para sobreviver à bagunça, disputar o único banheiro da casa e lidar com as personalidades explosivas de cada irmã — tudo com muito humor e confusão em família.',
+  [APENAS_UM_SHOW_CATEGORY_ID]: 'Mordecai, um gaio-azul, e Rigby, um guaxinim, são dois melhores amigos de vinte e poucos anos que trabalham como zeladores em um parque local. O problema é que, toda vez que tentam matar serviço ou resolver um problema simples — como montar cadeiras ou comprar um sanduíche —, eles acabam desencadeando eventos bizarros, sobrenaturais e completamente fora de controle, para o desespero de seu chefe esquentadinho, Benson.',
   [DARWIN_YEARBOOK_CATEGORY_ID]: 'Darwin recebe a missão de criar o anuário da Escola de Elmore! Em busca das melhores fotos de seus colegas, ele relembra momentos hilários, situações constrangedoras e as aventuras mais absurdas que já aconteceram em Elmore.',
   [TURMA_BATATINHA_CATEGORY_ID]: 'Batatinha tem um grande objetivo: dominar o mundo! Ao lado de Kode, Sunny, Yuyu e Névoa, ela se envolve em aventuras malucas, enquanto segredos do passado e mistérios inesperados ameaçam mudar o destino de toda a turma.',
+  [TURMA_BATATINHA_CONFLICTS_CATEGORY_ID]: 'A paz da Turma da Batatinha chega ao fim quando Doci invade o mundo da turma em busca de sua irmã, Batatinha, e de um poderoso cajado mágico. O reencontro logo se transforma em um confronto intenso, marcado por mágoas antigas, manipulação e feitiços fora de controle que colocam toda a turma em perigo.',
   [MUNDO_TORAJO_CATEGORY_ID]: 'Em um universo onde as frutas ganham vida, Torajo, Morajo, Zulmi, Linn e seus amigos se envolvem nas mais malucas confusões! Entre desafios, brincadeiras, rivalidades e mistérios, essa turma transforma qualquer situação em uma aventura completamente caótica e divertida',
   Oswaldo: 'Oswaldo é um pinguim em idade escolar, adotado e criado por pais humanos, que enfrenta seu maior desafio: sobreviver à escola. Viciado em cultura pop, ele conta com os melhores amigos Tobias e Leia para encarar professores rígidos, jogos de RPG que dão errado e projetos de ciências fora de controle.',
   'O Incrível Circo Digital': 'Pomni coloca um headset de realidade virtual e acorda presa em um circo digital, junto de outros jogadores que também não conseguem sair. Comandados por Caine, o apresentador, eles vivem aventuras malucas e coloridas enquanto tentam descobrir uma saída. Quanto mais o tempo passa, mais difícil fica manter a sanidade.',
   'O Incrível Mundo de Gumball': 'Gumball, um gato azul de 12 anos, e Darwin, seu irmão peixe-dourado com pernas, enfrentam as confusões da vida em Elmore, uma cidade onde animação 2D, 3D, stop-motion e live-action convivem em um humor completamente maluco.',
   [TURMA_DA_MONICA_CATEGORY_ID]: 'Quando uma invenção maluca do Franjinha sai do controle, a Turma da Mônica é lançada numa viagem por diferentes épocas da história. Mônica, Cebolinha, Cascão e Magali precisam se virar em cada nova era: enfrentar dinossauros na Pré-História, encontrar cavaleiros e castelos na Idade Média e esbarrar em personagens históricos famosos, sempre com muita confusão pelo caminho.',
 };
+const SERIES_RELEASE_YEARS: Record<string, number> = {
+  [MUNDO_TORAJO_CATEGORY_ID]: 2023,
+  [TURMA_BATATINHA_CATEGORY_ID]: 2024,
+  [TURMA_BATATINHA_CONFLICTS_CATEGORY_ID]: 2025,
+};
 
 const OSWALDO_CATEGORY_ID = 'Oswaldo';
 const GUMBALL_CATEGORY_ID = 'O Incrível Mundo de Gumball';
 const GUMBALL_SEASON_2_ID = 'O Incrível Mundo de Gumball - Temporada 2';
 const DIGITAL_CIRCUS_CATEGORY_ID = 'O Incrível Circo Digital';
+const SERIES_IMDB_INFO: Record<string, string> = {
+  [MUNDO_TORAJO_CATEGORY_ID]: '8.6',
+  [TURMA_BATATINHA_CATEGORY_ID]: '8.1',
+  [TURMA_BATATINHA_CONFLICTS_CATEGORY_ID]: '8.1',
+  [APENAS_UM_SHOW_CATEGORY_ID]: '8.6',
+  [TURMA_DA_MONICA_CATEGORY_ID]: '7.3',
+  [THE_LOUD_HOUSE_CATEGORY_ID]: '6.9',
+  [MURDER_DRONES_CATEGORY_ID]: '7.4',
+  [DIGITAL_CIRCUS_CATEGORY_ID]: '8.1',
+  [DIGITAL_CIRCUS_SIDESHOW_CATEGORY_ID]: '8.0',
+  [DARWIN_YEARBOOK_CATEGORY_ID]: '6.4',
+  [UNDER_UNDERGROUNDS_CATEGORY_ID]: '7.8',
+  [UNDER_CHIBI_CATEGORY_ID]: '7.8',
+  [OSWALDO_CATEGORY_ID]: '7.9',
+  [ZICA_CATEGORY_ID]: '8.6',
+  [GUMBALL_CATEGORY_ID]: '8.4',
+  [GUMBALL_CHRONICLES_CATEGORY_ID]: '6.9',
+  [STRANGE_GUMBALL_CATEGORY_ID]: '8.5',
+};
 const OSWALDO_TRAILER: Video = {
   id: 'catbox-oswaldo-trailer',
   title: 'Trailer - Oswaldo',
-  externalThumbnail: 'https://drive.google.com/thumbnail?id=1-5_QOaTvVnE2-WBroFaYdBNV04di5VSt&sz=w800',
+  externalThumbnail: 'https://drive.google.com/thumbnail?id=1-5_QOaTvVnE2-WBroFaYdBNV04di5VSt&sz=w480',
   duration: '0:29',
   ageRating: 'L',
   category: OSWALDO_CATEGORY_ID,
@@ -2712,11 +3002,47 @@ const ZICA_TRAILER: Video = {
   videoUrl: 'https://youtu.be/Ihn2lkAU8b0',
   youtubeId: 'Ihn2lkAU8b0',
 };
+const UNDER_UNDERGROUNDS_TRAILER: Video = {
+  id: 'yt-under-undergrounds-trailer',
+  title: 'Trailer - Os Under-Undergrounds',
+  externalThumbnail: 'https://img.youtube.com/vi/DdUu_7RYtMM/hqdefault.jpg',
+  duration: '--:--',
+  ageRating: 'L',
+  category: UNDER_UNDERGROUNDS_CATEGORY_ID,
+  description: '',
+  videoUrl: 'https://youtu.be/DdUu_7RYtMM',
+  youtubeId: 'DdUu_7RYtMM',
+};
+const APENAS_UM_SHOW_TRAILER: Video = {
+  id: 'yt-apenas-um-show-trailer',
+  title: 'Trailer - Apenas um Show',
+  externalThumbnail: 'https://img.youtube.com/vi/pnkeM5C-l-Q/hqdefault.jpg',
+  duration: '--:--',
+  ageRating: 'L',
+  category: APENAS_UM_SHOW_CATEGORY_ID,
+  description: '',
+  videoUrl: 'https://youtu.be/pnkeM5C-l-Q',
+  youtubeId: 'pnkeM5C-l-Q',
+};
+const HORA_DE_AVENTURA_TRAILER: Video = {
+  id: 'yt-hora-de-aventura-trailer',
+  title: 'Trailer - Hora de Aventura',
+  externalThumbnail: 'https://img.youtube.com/vi/mng8cgO10vA/hqdefault.jpg',
+  duration: '--:--',
+  ageRating: 'L',
+  category: HORA_DE_AVENTURA_CATEGORY_ID,
+  description: '',
+  videoUrl: 'https://youtu.be/mng8cgO10vA',
+  youtubeId: 'mng8cgO10vA',
+};
 const SERIES_TRAILERS: Record<string, Video> = {
   [OSWALDO_CATEGORY_ID]: OSWALDO_TRAILER,
   [ZICA_CATEGORY_ID]: ZICA_TRAILER,
   [GUMBALL_CATEGORY_ID]: GUMBALL_TRAILER,
   [DIGITAL_CIRCUS_CATEGORY_ID]: DIGITAL_CIRCUS_TRAILER,
+  [UNDER_UNDERGROUNDS_CATEGORY_ID]: UNDER_UNDERGROUNDS_TRAILER,
+  [APENAS_UM_SHOW_CATEGORY_ID]: APENAS_UM_SHOW_TRAILER,
+  [HORA_DE_AVENTURA_CATEGORY_ID]: HORA_DE_AVENTURA_TRAILER,
 };
 
 const extractPlaylistId = (value: string) => {
@@ -2777,6 +3103,7 @@ const isTvEpisodeAllowed = (video: Video) => {
   const excludedSeriesIds = [
     TURMA_DA_MONICA_CATEGORY_ID,
     ZICA_CATEGORY_ID,
+    THE_LOUD_HOUSE_CATEGORY_ID,
   ];
   if (!video.subcategoryId || !video.videoUrl || /^trailer\b/i.test(video.title.trim())) return false;
   if (excludedSeriesIds.includes(video.categoryId)) return false;
@@ -2877,6 +3204,25 @@ const Index = () => {
     ? CATEGORIES.find(c => c.id === selectedSubcategoryId) ?? null
     : null;
   const isMovieCategory = selectedCategoryId === TURMA_DA_MONICA_CATEGORY_ID;
+  const getOrderedSeriesPlaylist = (categoryId: string) => mockVideos
+    .map((video, originalIndex) => ({ video, originalIndex }))
+    .filter(({ video }) => video.categoryId === categoryId && Boolean(video.subcategoryId))
+    .sort((left, right) => {
+      const getOrder = ({ video, originalIndex }: { video: Video; originalIndex: number }) => {
+        const idMatch = video.id.match(/s(\d+)e(\d+)/i);
+        const seasonMatch = video.subcategoryId?.match(/(?:season|temporada)\s*(\d+)/i);
+        const episodeMatch = video.title.match(/\b(?:ep(?:is[oó]dio)?|e)\s*0*(\d+)\b/i);
+        return {
+          season: Number(idMatch?.[1] ?? seasonMatch?.[1] ?? Number.MAX_SAFE_INTEGER),
+          episode: Number(idMatch?.[2] ?? episodeMatch?.[1] ?? originalIndex),
+          originalIndex,
+        };
+      };
+      const a = getOrder(left);
+      const b = getOrder(right);
+      return a.season - b.season || a.episode - b.episode || a.originalIndex - b.originalIndex;
+    })
+    .map(({ video }) => video);
   const episodeVideos = selectedSubcategoryId
     ? mockVideos.filter(v => v.subcategoryId === selectedSubcategoryId)
     : selectedCategoryId
@@ -2939,11 +3285,7 @@ const Index = () => {
   const handleVideoSelect = (video: Video) => {
     if (video.subcategoryId) {
       setSelectedSubcategoryId(video.subcategoryId);
-      setCurrentPlaylist(
-        mockVideos.filter(candidate =>
-          candidate.categoryId === video.categoryId && Boolean(candidate.subcategoryId),
-        ),
-      );
+      setCurrentPlaylist(getOrderedSeriesPlaylist(video.categoryId));
     } else {
       setCurrentPlaylist([]);
     }
@@ -3052,14 +3394,58 @@ const Index = () => {
       episodes.push(...reruns);
     }
 
+    const keepGumballPairsTogether = (schedule: Video[]) => {
+      const pairs = [
+        ['As Origens', 'As Origens Parte 2'],
+        ['O Desastre', 'A Reprise'],
+      ];
+
+      let nextSchedule = [...schedule];
+      for (const [firstTitle, secondTitle] of pairs) {
+        const pairIndexes = nextSchedule
+          .map((episode, index) => ({ episode, index }))
+          .filter(({ episode }) =>
+            episode.categoryId === GUMBALL_CATEGORY_ID &&
+            (episode.title === firstTitle || episode.title === secondTitle),
+          );
+        if (pairIndexes.length === 0) continue;
+
+        const firstEpisodes = pairIndexes
+          .filter(({ episode }) => episode.title === firstTitle)
+          .map(({ episode }) => episode);
+        const secondEpisodes = pairIndexes
+          .filter(({ episode }) => episode.title === secondTitle)
+          .map(({ episode }) => episode);
+        const pairedEpisodes = [];
+        for (let index = 0; index < Math.min(firstEpisodes.length, secondEpisodes.length); index += 1) {
+          pairedEpisodes.push(firstEpisodes[index], secondEpisodes[index]);
+        }
+        if (pairedEpisodes.length === 0) continue;
+
+        const insertionIndex = pairIndexes[0].index;
+        const pairIds = new Set(pairedEpisodes.map(episode => episode.id));
+        const remainingSchedule = nextSchedule.filter(episode =>
+          !(
+            episode.categoryId === GUMBALL_CATEGORY_ID &&
+            (episode.title === firstTitle || episode.title === secondTitle)
+          ) || !pairIds.has(episode.id),
+        );
+        remainingSchedule.splice(insertionIndex, 0, ...pairedEpisodes);
+        nextSchedule = remainingSchedule;
+      }
+      return nextSchedule;
+    };
+
+    let scheduledEpisodes = keepGumballPairsTogether(episodes);
+
     // Keep a long, varied schedule while staying within the available catalog.
     const targetEpisodeCount = 200 + Math.floor(Math.random() * 101);
-    if (episodes.length > targetEpisodeCount) episodes.length = targetEpisodeCount;
+    if (scheduledEpisodes.length > targetEpisodeCount) scheduledEpisodes.length = targetEpisodeCount;
 
-    if (episodes.length > 1 && episodes[0].id === avoidVideoId) {
-      [episodes[0], episodes[1]] = [episodes[1], episodes[0]];
+    if (scheduledEpisodes.length > 1 && scheduledEpisodes[0].id === avoidVideoId) {
+      [scheduledEpisodes[0], scheduledEpisodes[1]] = [scheduledEpisodes[1], scheduledEpisodes[0]];
     }
-    return episodes;
+    return scheduledEpisodes;
   };
 
   const warmYouTubePlayer = () => {
@@ -3187,8 +3573,9 @@ const Index = () => {
 
   const handleSubcategorySelect = (subcategoryId: string) => {
     const videos = mockVideos.filter(v => v.subcategoryId === subcategoryId);
+    const parentCategoryId = CATEGORIES.find(category => category.id === subcategoryId)?.parentId;
     setSelectedSubcategoryId(subcategoryId);
-    setCurrentPlaylist(videos);
+    setCurrentPlaylist(parentCategoryId ? getOrderedSeriesPlaylist(parentCategoryId) : videos);
     setSelectedVideo(null);
   };
 
@@ -3330,7 +3717,9 @@ const Index = () => {
           );
         })}
         {!currentProfile ? (
-          <ProfileManager onProfileSelect={handleProfileSelect} />
+          <ProfileManager
+            onProfileSelect={handleProfileSelect}
+          />
         ) : selectedVideo ? (
           <div className="min-h-screen bg-gray-900">
             <VideoPlayer 
@@ -3388,24 +3777,28 @@ const Index = () => {
                             >
                               <div className="relative aspect-video overflow-hidden rounded-3xl border border-gray-200 bg-slate-100 shadow-sm transition hover:border-blue-400 hover:shadow-md dark:border-slate-700 dark:bg-slate-700">
                                 <img
+                                  loading="lazy"
+                                  decoding="async"
                                   src={cover}
                                   alt={series.name}
                                   onLoad={event => updateImageContainerAspectRatio(event.currentTarget)}
                                   className="absolute inset-0 h-full w-full object-contain"
-                                />
+                                onError={(event) => { event.currentTarget.onerror = null; event.currentTarget.src = `${import.meta.env.BASE_URL}cover-fallback.svg`; }} />
                               </div>
                               <div className="mt-4">
                                 <h3 className="text-xl font-semibold text-gray-900 dark:text-white">
                                   {CATEGORY_LOGOS[series.id] ? (
                                     <img
+                                      loading="lazy"
+                                      decoding="async"
                                       src={CATEGORY_LOGOS[series.id]}
                                       alt={series.name}
                                       className="h-auto max-h-10 max-w-48 object-contain object-left"
-                                    />
+                                    onError={(event) => { event.currentTarget.onerror = null; event.currentTarget.src = `${import.meta.env.BASE_URL}cover-fallback.svg`; }} />
                                   ) : series.name}
                                 </h3>
                                 <p className="mt-2 text-sm text-gray-600 dark:text-gray-300">
-                                  {videosCount} episódios
+                                  {formatEpisodeAvailability(videosCount)}
                                 </p>
                               </div>
                             </button>
@@ -3423,54 +3816,126 @@ const Index = () => {
                       </button>
                       <h2 className="mb-6 text-2xl font-bold">Séries da Nickelodeon</h2>
                       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-                        <button
-                          onClick={() => handleCategorySelect(ZICA_CATEGORY_ID)}
-                          className="group text-left"
-                        >
-                          <div className="relative aspect-video overflow-hidden rounded-3xl border border-gray-200 bg-slate-100 shadow-sm transition hover:border-blue-400 hover:shadow-md dark:border-slate-700 dark:bg-slate-700">
-                            <img
-                              src={CATEGORY_COVER_IMAGES[ZICA_CATEGORY_ID]}
-                              alt={ZICA_CATEGORY_ID}
-                              onLoad={event => updateImageContainerAspectRatio(event.currentTarget)}
-                              className="absolute inset-0 h-full w-full object-contain"
-                            />
-                          </div>
-                          <div className="mt-4">
-                            <h3 className="text-xl font-semibold text-gray-900 dark:text-white">
-                              {CATEGORY_LOGOS[ZICA_CATEGORY_ID] ? (
-                                <img
-                                  src={CATEGORY_LOGOS[ZICA_CATEGORY_ID]}
-                                  alt={ZICA_CATEGORY_ID}
-                                  className="h-auto max-h-10 max-w-48 object-contain object-left"
-                                />
-                              ) : ZICA_CATEGORY_ID}
-                            </h3>
-                            <p className="mt-2 text-sm text-gray-600 dark:text-gray-300">26 episódios</p>
-                          </div>
-                        </button>
+                        {!HIDDEN_CATALOG_CATEGORY_IDS.has(ZICA_CATEGORY_ID) && (
+                          <button
+                            onClick={() => handleCategorySelect(ZICA_CATEGORY_ID)}
+                            className="group text-left"
+                          >
+                            <div className="relative aspect-video overflow-hidden rounded-3xl border border-gray-200 bg-slate-100 shadow-sm transition hover:border-blue-400 hover:shadow-md dark:border-slate-700 dark:bg-slate-700">
+                              <img
+                                loading="lazy"
+                                decoding="async"
+                                src={CATEGORY_COVER_IMAGES[ZICA_CATEGORY_ID]}
+                                alt={ZICA_CATEGORY_ID}
+                                onLoad={event => updateImageContainerAspectRatio(event.currentTarget)}
+                                className="absolute inset-0 h-full w-full object-contain"
+                              onError={(event) => { event.currentTarget.onerror = null; event.currentTarget.src = `${import.meta.env.BASE_URL}cover-fallback.svg`; }} />
+                            </div>
+                            <div className="mt-4">
+                              <h3 className="text-xl font-semibold text-gray-900 dark:text-white">
+                                {CATEGORY_LOGOS[ZICA_CATEGORY_ID] ? (
+                                  <img
+                                    loading="lazy"
+                                    decoding="async"
+                                    src={CATEGORY_LOGOS[ZICA_CATEGORY_ID]}
+                                    alt={ZICA_CATEGORY_ID}
+                                    className="h-auto max-h-10 max-w-48 object-contain object-left"
+                                  onError={(event) => { event.currentTarget.onerror = null; event.currentTarget.src = `${import.meta.env.BASE_URL}cover-fallback.svg`; }} />
+                                ) : ZICA_CATEGORY_ID}
+                              </h3>
+                              <p className="mt-2 text-sm text-gray-600 dark:text-gray-300">26 episódios</p>
+                            </div>
+                          </button>
+                        )}
                         <button
                           onClick={() => handleCategorySelect(UNDER_UNDERGROUNDS_CATEGORY_ID)}
                           className="group text-left"
                         >
                           <div className="relative aspect-video overflow-hidden rounded-3xl border border-gray-200 bg-slate-100 shadow-sm transition hover:border-blue-400 hover:shadow-md dark:border-slate-700 dark:bg-slate-700">
                             <img
+                              loading="lazy"
+                              decoding="async"
                               src={CATEGORY_COVER_IMAGES[UNDER_UNDERGROUNDS_CATEGORY_ID]}
                               alt={UNDER_UNDERGROUNDS_CATEGORY_ID}
                               onLoad={event => updateImageContainerAspectRatio(event.currentTarget)}
                               className="absolute inset-0 h-full w-full object-contain"
+                            onError={(event) => { event.currentTarget.onerror = null; event.currentTarget.src = `${import.meta.env.BASE_URL}cover-fallback.svg`; }} />
+                          </div>
+                          <div className="mt-4">
+                            <h3 className="text-xl font-semibold text-gray-900 dark:text-white">
+                              <img
+                                loading="lazy"
+                                decoding="async"
+                                src={CATEGORY_LOGOS[UNDER_UNDERGROUNDS_CATEGORY_ID]}
+                                alt={UNDER_UNDERGROUNDS_CATEGORY_ID}
+                                className="h-auto max-h-10 max-w-48 object-contain object-left"
+                              onError={(event) => { event.currentTarget.onerror = null; event.currentTarget.src = `${import.meta.env.BASE_URL}cover-fallback.svg`; }} />
+                            </h3>
+                            <p className="mt-2 text-sm text-gray-600 dark:text-gray-300">
+                              {formatEpisodeAvailability(mockVideos.filter(video => video.categoryId === UNDER_UNDERGROUNDS_CATEGORY_ID).length)}
+                            </p>
+                          </div>
+                        </button>
+                        <button
+                          onClick={() => handleCategorySelect(UNDER_CHIBI_CATEGORY_ID)}
+                          className="group text-left"
+                        >
+                          <div className="relative aspect-video overflow-hidden rounded-3xl border border-gray-200 bg-slate-100 shadow-sm transition hover:border-blue-400 hover:shadow-md dark:border-slate-700 dark:bg-slate-700">
+                            <img
+                              loading="lazy"
+                              decoding="async"
+                              src={CATEGORY_COVER_IMAGES[UNDER_CHIBI_CATEGORY_ID]}
+                              alt={UNDER_CHIBI_CATEGORY_ID}
+                              onLoad={event => updateImageContainerAspectRatio(event.currentTarget)}
+                              className="absolute inset-0 h-full w-full object-contain"
+                              onError={(event) => { event.currentTarget.onerror = null; event.currentTarget.src = `${import.meta.env.BASE_URL}cover-fallback.svg`; }}
                             />
                           </div>
                           <div className="mt-4">
                             <h3 className="text-xl font-semibold text-gray-900 dark:text-white">
                               <img
-                                src={CATEGORY_LOGOS[UNDER_UNDERGROUNDS_CATEGORY_ID]}
-                                alt={UNDER_UNDERGROUNDS_CATEGORY_ID}
+                                loading="lazy"
+                                decoding="async"
+                                src={CATEGORY_LOGOS[UNDER_CHIBI_CATEGORY_ID]}
+                                alt={UNDER_CHIBI_CATEGORY_ID}
                                 className="h-auto max-h-10 max-w-48 object-contain object-left"
+                                onError={(event) => { event.currentTarget.onerror = null; event.currentTarget.src = `${import.meta.env.BASE_URL}cover-fallback.svg`; }}
                               />
                             </h3>
                             <p className="mt-2 text-sm text-gray-600 dark:text-gray-300">
-                              {mockVideos.filter(video => video.categoryId === UNDER_UNDERGROUNDS_CATEGORY_ID).length} episódios
+                              {formatEpisodeAvailability(mockVideos.filter(video => video.categoryId === UNDER_CHIBI_CATEGORY_ID).length)}
                             </p>
+                            <ImdbRating rating={SERIES_IMDB_INFO[UNDER_CHIBI_CATEGORY_ID]} className="mt-3" />
+                          </div>
+                        </button>
+                        <button
+                          onClick={() => handleCategorySelect(THE_LOUD_HOUSE_CATEGORY_ID)}
+                          className="group text-left"
+                        >
+                          <div className="relative aspect-video overflow-hidden rounded-3xl border border-gray-200 bg-slate-100 shadow-sm transition hover:border-blue-400 hover:shadow-md dark:border-slate-700 dark:bg-slate-700">
+                            <img
+                              loading="lazy"
+                              decoding="async"
+                              src={CATEGORY_COVER_IMAGES[THE_LOUD_HOUSE_CATEGORY_ID]}
+                              alt={THE_LOUD_HOUSE_CATEGORY_ID}
+                              onLoad={event => updateImageContainerAspectRatio(event.currentTarget)}
+                              className="absolute inset-0 h-full w-full object-contain"
+                              onError={(event) => { event.currentTarget.onerror = null; event.currentTarget.src = `${import.meta.env.BASE_URL}cover-fallback.svg`; }}
+                            />
+                          </div>
+                          <div className="mt-4">
+                            <h3 className="text-xl font-semibold text-gray-900 dark:text-white">
+                              <img
+                                loading="lazy"
+                                decoding="async"
+                                src={CATEGORY_LOGOS[THE_LOUD_HOUSE_CATEGORY_ID]}
+                                alt={THE_LOUD_HOUSE_CATEGORY_ID}
+                                className="h-auto max-h-10 max-w-48 object-contain object-left"
+                                onError={(event) => { event.currentTarget.onerror = null; event.currentTarget.src = `${import.meta.env.BASE_URL}cover-fallback.svg`; }}
+                              />
+                            </h3>
+                            <p className="mt-2 text-sm text-gray-600 dark:text-gray-300">26 arquivos · 52 episódios</p>
+                            <ImdbRating rating={SERIES_IMDB_INFO[THE_LOUD_HOUSE_CATEGORY_ID]} className="mt-3" />
                           </div>
                         </button>
                       </div>
@@ -3491,24 +3956,28 @@ const Index = () => {
                         >
                           <div className="relative aspect-video overflow-hidden rounded-3xl border border-gray-200 bg-slate-100 shadow-sm transition hover:border-blue-400 hover:shadow-md dark:border-slate-700 dark:bg-slate-700">
                             <img
+                              loading="lazy"
+                              decoding="async"
                               src={CATEGORY_COVER_IMAGES[DIGITAL_CIRCUS_CATEGORY_ID]}
                               alt={DIGITAL_CIRCUS_CATEGORY_ID}
                               onLoad={event => updateImageContainerAspectRatio(event.currentTarget)}
                               className="absolute inset-0 h-full w-full object-contain"
-                            />
+                            onError={(event) => { event.currentTarget.onerror = null; event.currentTarget.src = `${import.meta.env.BASE_URL}cover-fallback.svg`; }} />
                           </div>
                           <div className="mt-4">
                             <h3 className="text-xl font-semibold text-gray-900 dark:text-white">
                               {CATEGORY_LOGOS[DIGITAL_CIRCUS_CATEGORY_ID] ? (
                                 <img
+                                  loading="lazy"
+                                  decoding="async"
                                   src={CATEGORY_LOGOS[DIGITAL_CIRCUS_CATEGORY_ID]}
                                   alt={DIGITAL_CIRCUS_CATEGORY_ID}
                                   className="h-auto max-h-10 max-w-48 object-contain object-left"
-                                />
+                                onError={(event) => { event.currentTarget.onerror = null; event.currentTarget.src = `${import.meta.env.BASE_URL}cover-fallback.svg`; }} />
                               ) : DIGITAL_CIRCUS_CATEGORY_ID}
                             </h3>
                             <p className="mt-2 text-sm text-gray-600 dark:text-gray-300">
-                              {mockVideos.filter(video => video.categoryId === DIGITAL_CIRCUS_CATEGORY_ID).length} episódios
+                              {formatEpisodeAvailability(mockVideos.filter(video => video.categoryId === DIGITAL_CIRCUS_CATEGORY_ID).length)}
                             </p>
                           </div>
                         </button>
@@ -3518,22 +3987,26 @@ const Index = () => {
                         >
                           <div className="relative aspect-video overflow-hidden rounded-3xl border border-gray-200 bg-slate-100 shadow-sm transition hover:border-blue-400 hover:shadow-md dark:border-slate-700 dark:bg-slate-700">
                             <img
+                              loading="lazy"
+                              decoding="async"
                               src={CATEGORY_COVER_IMAGES[DIGITAL_CIRCUS_SIDESHOW_CATEGORY_ID]}
                               alt={DIGITAL_CIRCUS_SIDESHOW_CATEGORY_ID}
                               onLoad={event => updateImageContainerAspectRatio(event.currentTarget)}
                               className="absolute inset-0 h-full w-full object-contain"
-                            />
+                            onError={(event) => { event.currentTarget.onerror = null; event.currentTarget.src = `${import.meta.env.BASE_URL}cover-fallback.svg`; }} />
                           </div>
                           <div className="mt-4">
                             <h3 className="text-xl font-semibold text-gray-900 dark:text-white">
                               <img
+                                loading="lazy"
+                                decoding="async"
                                 src={CATEGORY_LOGOS[DIGITAL_CIRCUS_SIDESHOW_CATEGORY_ID]}
                                 alt={DIGITAL_CIRCUS_SIDESHOW_CATEGORY_ID}
                                 className="h-auto max-h-10 max-w-48 object-contain object-left"
-                              />
+                              onError={(event) => { event.currentTarget.onerror = null; event.currentTarget.src = `${import.meta.env.BASE_URL}cover-fallback.svg`; }} />
                             </h3>
                             <p className="mt-2 text-sm text-gray-600 dark:text-gray-300">
-                              {mockVideos.filter(video => video.categoryId === DIGITAL_CIRCUS_SIDESHOW_CATEGORY_ID).length} episódios
+                              {formatEpisodeAvailability(mockVideos.filter(video => video.categoryId === DIGITAL_CIRCUS_SIDESHOW_CATEGORY_ID).length)}
                             </p>
                           </div>
                         </button>
@@ -3543,22 +4016,26 @@ const Index = () => {
                         >
                           <div className="relative aspect-video overflow-hidden rounded-3xl border border-gray-200 bg-slate-100 shadow-sm transition hover:border-blue-400 hover:shadow-md dark:border-slate-700 dark:bg-slate-700">
                             <img
+                              loading="lazy"
+                              decoding="async"
                               src={CATEGORY_COVER_IMAGES[MURDER_DRONES_CATEGORY_ID]}
                               alt={MURDER_DRONES_CATEGORY_ID}
                               onLoad={event => updateImageContainerAspectRatio(event.currentTarget)}
                               className="absolute inset-0 h-full w-full object-contain"
-                            />
+                            onError={(event) => { event.currentTarget.onerror = null; event.currentTarget.src = `${import.meta.env.BASE_URL}cover-fallback.svg`; }} />
                           </div>
                           <div className="mt-4">
                             <h3 className="text-xl font-semibold text-gray-900 dark:text-white">
                               <img
+                                loading="lazy"
+                                decoding="async"
                                 src={CATEGORY_LOGOS[MURDER_DRONES_CATEGORY_ID]}
                                 alt={MURDER_DRONES_CATEGORY_ID}
                                 className="h-auto max-h-10 max-w-48 object-contain object-left"
-                              />
+                              onError={(event) => { event.currentTarget.onerror = null; event.currentTarget.src = `${import.meta.env.BASE_URL}cover-fallback.svg`; }} />
                             </h3>
                             <p className="mt-2 text-sm text-gray-600 dark:text-gray-300">
-                              {mockVideos.filter(video => video.categoryId === MURDER_DRONES_CATEGORY_ID).length} episódios
+                              {formatEpisodeAvailability(mockVideos.filter(video => video.categoryId === MURDER_DRONES_CATEGORY_ID).length)}
                             </p>
                           </div>
                         </button>
@@ -3591,10 +4068,12 @@ const Index = () => {
                           className="inline-flex items-center gap-2 rounded-full border border-border bg-card py-1 pl-1 pr-3 text-sm font-medium text-foreground shadow-sm transition hover:border-blue-400 hover:shadow-md"
                         >
                           <img
+                            loading="lazy"
+                            decoding="async"
                             src={CATEGORY_COVER_IMAGES[CARTOON_NETWORK_COLLECTION_ID]}
                             alt=""
                             className="h-9 w-9 rounded-full object-cover"
-                          />
+                          onError={(event) => { event.currentTarget.onerror = null; event.currentTarget.src = `${import.meta.env.BASE_URL}cover-fallback.svg`; }} />
                           <span>Cartoon Network</span>
                           </button>
                           <button
@@ -3609,10 +4088,12 @@ const Index = () => {
                             className="inline-flex items-center gap-2 rounded-full border border-border bg-card py-1 pl-1 pr-3 text-sm font-medium text-foreground shadow-sm transition hover:border-blue-400 hover:shadow-md"
                           >
                             <img
+                              loading="lazy"
+                              decoding="async"
                               src={NICKELODEON_COLLECTION_COVER}
                               alt=""
                               className="h-9 w-9 rounded-full object-cover"
-                            />
+                            onError={(event) => { event.currentTarget.onerror = null; event.currentTarget.src = `${import.meta.env.BASE_URL}cover-fallback.svg`; }} />
                             <span>Nickelodeon</span>
                           </button>
                           <button
@@ -3627,10 +4108,12 @@ const Index = () => {
                             className="inline-flex items-center gap-2 rounded-full border border-border bg-card py-1 pl-1 pr-3 text-sm font-medium text-foreground shadow-sm transition hover:border-blue-400 hover:shadow-md"
                           >
                             <img
+                              loading="lazy"
+                              decoding="async"
                               src={GLITCH_COLLECTION_COVER}
                               alt=""
                               className="h-9 w-9 rounded-full object-cover"
-                            />
+                            onError={(event) => { event.currentTarget.onerror = null; event.currentTarget.src = `${import.meta.env.BASE_URL}cover-fallback.svg`; }} />
                             <span>Glitch</span>
                           </button>
                         </div>
@@ -3650,11 +4133,13 @@ const Index = () => {
                                   <div className="relative aspect-video rounded-3xl border border-gray-200 dark:border-slate-700 overflow-hidden bg-slate-100 dark:bg-slate-700 shadow-sm transition hover:border-blue-400 dark:hover:border-blue-500 hover:shadow-md">
                                     {cover ? (
                                       <img
+                                        loading="lazy"
+                                        decoding="async"
                                         src={cover}
                                         alt={cat.name}
                                         onLoad={(event) => updateImageContainerAspectRatio(event.currentTarget)}
                                         className="absolute inset-0 h-full w-full object-contain"
-                                      />
+                                      onError={(event) => { event.currentTarget.onerror = null; event.currentTarget.src = `${import.meta.env.BASE_URL}cover-fallback.svg`; }} />
                                     ) : (
                                       <div className="h-full flex items-center justify-center text-gray-400 dark:text-gray-500">
                                         Sem capa
@@ -3670,10 +4155,12 @@ const Index = () => {
                                     <h3 className="text-xl font-semibold text-gray-900 dark:text-white">
                                       {CATEGORY_LOGOS[cat.id] ? (
                                         <img
+                                          loading="lazy"
+                                          decoding="async"
                                           src={CATEGORY_LOGOS[cat.id]}
                                           alt={cat.name}
                                           className="h-auto max-h-10 max-w-48 object-contain object-left"
-                                        />
+                                        onError={(event) => { event.currentTarget.onerror = null; event.currentTarget.src = `${import.meta.env.BASE_URL}cover-fallback.svg`; }} />
                                       ) : (
                                         cat.name
                                       )}
@@ -3683,6 +4170,12 @@ const Index = () => {
                                         ? 'Filme • Selecione para assistir.'
                                         : 'Selecione essa série para ver as temporadas disponíveis.'}
                                     </p>
+                                    {SERIES_IMDB_INFO[cat.id] && (
+                                      <ImdbRating
+                                        rating={SERIES_IMDB_INFO[cat.id]}
+                                        className="mt-3"
+                                      />
+                                    )}
                                   </div>
                                 </button>
                               );
@@ -3707,10 +4200,12 @@ const Index = () => {
                       <h2 className="mb-4">
                         {CATEGORY_LOGOS[selectedCategoryId] ? (
                           <img
+                            loading="lazy"
+                            decoding="async"
                             src={CATEGORY_LOGOS[selectedCategoryId]}
                             alt={CATEGORIES.find(c => c.id === selectedCategoryId)?.name ?? selectedCategoryId}
                             className="h-auto max-h-20 max-w-64 object-contain object-left"
-                          />
+                          onError={(event) => { event.currentTarget.onerror = null; event.currentTarget.src = `${import.meta.env.BASE_URL}cover-fallback.svg`; }} />
                         ) : (
                           <span className="text-2xl font-bold text-foreground">
                             {CATEGORIES.find(c => c.id === selectedCategoryId)?.name}
@@ -3731,11 +4226,13 @@ const Index = () => {
                                 <div className="relative aspect-video rounded-3xl overflow-hidden bg-slate-100 dark:bg-slate-700">
                                   {cover ? (
                                     <img
+                                      loading="lazy"
+                                      decoding="async"
                                       src={cover}
                                       alt={sub.name}
                                       onLoad={(event) => updateImageContainerAspectRatio(event.currentTarget)}
                                       className="absolute inset-0 h-full w-full object-contain"
-                                    />
+                                    onError={(event) => { event.currentTarget.onerror = null; event.currentTarget.src = `${import.meta.env.BASE_URL}cover-fallback.svg`; }} />
                                   ) : (
                                     <div className="h-full flex items-center justify-center text-gray-400 dark:text-gray-500">
                                       Sem capa
@@ -3762,24 +4259,39 @@ const Index = () => {
                         <div className="grid md:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)]">
                           <div className="relative aspect-video bg-slate-950">
                             <img
+                              loading="lazy"
+                              decoding="async"
                               src={SERIES_HERO_IMAGES[selectedCategoryId] ?? getCoverForCategoryOrSubcategory(selectedCategoryId)}
                               alt={CATEGORIES.find(c => c.id === selectedCategoryId)?.name ?? selectedCategoryId}
                               onLoad={(event) => updateImageContainerAspectRatio(event.currentTarget)}
                               className="absolute inset-0 h-full w-full object-contain"
-                            />
+                            onError={(event) => { event.currentTarget.onerror = null; event.currentTarget.src = `${import.meta.env.BASE_URL}cover-fallback.svg`; }} />
                           </div>
                           <div className="flex flex-col justify-center p-6 md:p-8">
                             {CATEGORY_LOGOS[selectedCategoryId] && (
                               <img
+                                loading="lazy"
+                                decoding="async"
                                 src={CATEGORY_LOGOS[selectedCategoryId]}
                                 alt={CATEGORIES.find(c => c.id === selectedCategoryId)?.name ?? selectedCategoryId}
                                 className="mb-4 h-auto max-h-20 max-w-72 object-contain object-left"
-                              />
+                              onError={(event) => { event.currentTarget.onerror = null; event.currentTarget.src = `${import.meta.env.BASE_URL}cover-fallback.svg`; }} />
                             )}
                             {SERIES_DESCRIPTIONS[selectedCategoryId] && (
                               <p className="text-sm leading-relaxed text-muted-foreground md:text-base">
                                 {SERIES_DESCRIPTIONS[selectedCategoryId]}
                               </p>
+                            )}
+                            {SERIES_RELEASE_YEARS[selectedCategoryId] && (
+                              <p className="mt-3 text-sm text-muted-foreground">
+                                Ano de estreia: {SERIES_RELEASE_YEARS[selectedCategoryId]}
+                              </p>
+                            )}
+                            {SERIES_IMDB_INFO[selectedCategoryId] && (
+                              <ImdbRating
+                                rating={SERIES_IMDB_INFO[selectedCategoryId]}
+                                className="mt-4"
+                              />
                             )}
                           </div>
                         </div>
@@ -3806,7 +4318,7 @@ const Index = () => {
                           <p className="text-sm text-muted-foreground">
                             {isMovieCategory
                               ? 'Filme'
-                              : `${episodeVideos.length} episódio${episodeVideos.length !== 1 ? 's' : ''}`}
+                              : formatEpisodeAvailability(episodeVideos.length)}
                           </p>
                         </div>
                         {episodeVideos[0] && (
@@ -3839,20 +4351,26 @@ const Index = () => {
                                 aria-label="Temporadas disponíveis"
                                 className="absolute left-0 top-full z-50 mt-2 min-w-full overflow-hidden rounded-xl border border-slate-600 bg-slate-800 p-1 shadow-xl"
                               >
-                                {subcategories.map(season => (
-                                  <button
-                                    key={season.id}
-                                    type="button"
-                                    aria-pressed={selectedSubcategoryId === season.id}
-                                    onClick={() => {
-                                      handleSubcategorySelect(season.id);
-                                      setIsSeasonMenuOpen(false);
-                                    }}
-                                    className="block w-full whitespace-nowrap rounded-lg px-4 py-2 text-left text-white hover:bg-slate-700"
-                                  >
-                                    {season.name.split(' - ').slice(-1)[0]}
-                                  </button>
-                                ))}
+                                {subcategories.map(season => {
+                                  const seasonEpisodeCount = mockVideos.filter(video => video.subcategoryId === season.id).length;
+                                  return (
+                                    <button
+                                      key={season.id}
+                                      type="button"
+                                      aria-pressed={selectedSubcategoryId === season.id}
+                                      onClick={() => {
+                                        handleSubcategorySelect(season.id);
+                                        setIsSeasonMenuOpen(false);
+                                      }}
+                                      className="flex w-full items-center justify-between gap-5 whitespace-nowrap rounded-lg px-4 py-2 text-left text-white hover:bg-slate-700"
+                                    >
+                                      <span>{season.name.split(' - ').slice(-1)[0]}</span>
+                                      <span className={`text-xs ${seasonEpisodeCount === 0 ? 'text-slate-300' : 'text-emerald-300'}`}>
+                                        {seasonEpisodeCount === 0 ? 'Em breve' : 'Disponível'}
+                                      </span>
+                                    </button>
+                                  );
+                                })}
                               </div>
                             )}
                           </div>
@@ -3946,10 +4464,12 @@ const Index = () => {
                                 <div className="space-y-3">
                                   <h3 className="text-sm font-medium">Opções de download</h3>
                                   <Button asChild className="w-full">
-                                    <a
-                                      href={`${import.meta.env.BASE_URL}downloads/tawog-4_archive.torrent`}
-                                      download="tawog-4_archive.torrent"
-                                    >
+                                    <a href={'magnet:?xt=urn:btih:4ef26d8149e7656242317696eba11b549c639a55&dn=O+Incr%26iacute%3Bvel+Mundo+de+Gumball+Dublado+1%26ordf%3B+Temporada+Com&tr=udp%3A%2F%2Ftracker.openbittorrent.com%3A80&tr=udp%3A%2F%2Ftracker.publicbt.com%3A80&tr=udp%3A%2F%2Ftracker.istole.it%3A6969&tr=udp%3A%2F%2Fopen.demonii.com%3A1337'}>
+                                      Torrent — Temporada 1
+                                    </a>
+                                  </Button>
+                                  <Button asChild className="w-full">
+                                    <a href={'magnet:?xt=urn:btih:3e08f66420c014706ed7d36445a70c643c4d2b2e&xt=urn:btmh:122091ad7564e37d451e6d990c6784ca56c5dfebed2a675fab3e3d45d6b6b6357ab6&dn=Gumball%20Temporada%204&xl=6168772608&tr=udp%3A%2F%2Ftracker.opentrackr.org%3A1337%2Fannounce&tr=udp%3A%2F%2Ftracker.openbittorrent.com%3A80%2Fannounce&tr=https%3A%2F%2Ftracker.opentrackr.org%3A1337%2Fannounce&tr=udp%3A%2F%2Ftracker.leechers-paradise.org%3A6969%2Fannounce&ws=https%3A%2F%2Fjmsjunior87.github.io%2Fstreamflex%2F'}>
                                       Torrent — Temporada 4
                                     </a>
                                   </Button>
@@ -4062,10 +4582,12 @@ const Index = () => {
                       className="block w-full max-w-sm overflow-hidden rounded-2xl border border-border bg-background text-left shadow-sm transition hover:border-amber-500 hover:shadow-md"
                     >
                       <img
+                        loading="lazy"
+                        decoding="async"
                         src="https://images.toon-cdn.com/g/25/thumb_en_6849fdc0acf71.webp"
                         alt=""
                         className="aspect-video w-full object-cover"
-                      />
+                      onError={(event) => { event.currentTarget.onerror = null; event.currentTarget.src = `${import.meta.env.BASE_URL}cover-fallback.svg`; }} />
                       <div className="p-4">
                         <h3 className="text-lg font-semibold text-foreground">Gumball: Ghost Blast</h3>
                         <p className="mt-1 text-sm text-muted-foreground">Jogar dentro do site</p>
@@ -4080,10 +4602,12 @@ const Index = () => {
                       className="block w-full max-w-sm overflow-hidden rounded-2xl border border-border bg-background text-left shadow-sm transition hover:border-amber-500 hover:shadow-md"
                     >
                       <img
+                        loading="lazy"
+                        decoding="async"
                         src="https://images.toon-cdn.com/g/1440/thumb_en_6af63d1aa39af.webp"
                         alt=""
                         className="aspect-video w-full object-cover"
-                      />
+                      onError={(event) => { event.currentTarget.onerror = null; event.currentTarget.src = `${import.meta.env.BASE_URL}cover-fallback.svg`; }} />
                       <div className="p-4">
                         <h3 className="text-lg font-semibold text-foreground">Gumball: Splash Master</h3>
                         <p className="mt-1 text-sm text-muted-foreground">Jogar dentro do site</p>
@@ -4098,10 +4622,12 @@ const Index = () => {
                       className="block w-full max-w-sm overflow-hidden rounded-2xl border border-border bg-background text-left shadow-sm transition hover:border-amber-500 hover:shadow-md"
                     >
                       <img
+                        loading="lazy"
+                        decoding="async"
                         src="https://images.toon-cdn.com/g/1078/thumb_en_6ae7b2fbbdc58.webp"
                         alt=""
                         className="aspect-video w-full object-cover"
-                      />
+                      onError={(event) => { event.currentTarget.onerror = null; event.currentTarget.src = `${import.meta.env.BASE_URL}cover-fallback.svg`; }} />
                       <div className="p-4">
                         <h3 className="text-lg font-semibold text-foreground">Gumball: Multiverse Mayhem</h3>
                         <p className="mt-1 text-sm text-muted-foreground">Jogar dentro do site</p>
@@ -4116,10 +4642,12 @@ const Index = () => {
                       className="block w-full max-w-sm overflow-hidden rounded-2xl border border-border bg-background text-left shadow-sm transition hover:border-amber-500 hover:shadow-md"
                     >
                       <img
+                        loading="lazy"
+                        decoding="async"
                         src="https://images.toon-cdn.com/g/786/thumb_en_68b972f01425b.webp"
                         alt=""
                         className="aspect-video w-full object-cover"
-                      />
+                      onError={(event) => { event.currentTarget.onerror = null; event.currentTarget.src = `${import.meta.env.BASE_URL}cover-fallback.svg`; }} />
                       <div className="p-4">
                         <h3 className="text-lg font-semibold text-foreground">Gumball: Darwin's Yearbook</h3>
                         <p className="mt-1 text-sm text-muted-foreground">Jogar dentro do site</p>
@@ -4134,10 +4662,12 @@ const Index = () => {
                       className="block w-full max-w-sm overflow-hidden rounded-2xl border border-border bg-background text-left shadow-sm transition hover:border-amber-500 hover:shadow-md"
                     >
                       <img
+                        loading="lazy"
+                        decoding="async"
                         src="https://images.toon-cdn.com/g/911/thumb_en_68bbfbb2529c2.webp"
                         alt=""
                         className="aspect-video w-full object-cover"
-                      />
+                      onError={(event) => { event.currentTarget.onerror = null; event.currentTarget.src = `${import.meta.env.BASE_URL}cover-fallback.svg`; }} />
                       <div className="p-4">
                         <h3 className="text-lg font-semibold text-foreground">Gumball: Sky Streaker</h3>
                         <p className="mt-1 text-sm text-muted-foreground">Jogar dentro do site</p>
@@ -4152,10 +4682,12 @@ const Index = () => {
                       className="block w-full max-w-sm overflow-hidden rounded-2xl border border-border bg-background text-left shadow-sm transition hover:border-amber-500 hover:shadow-md"
                     >
                       <img
+                        loading="lazy"
+                        decoding="async"
                         src="https://images.toon-cdn.com/g/905/thumb_en_68b984638f593.webp"
                         alt=""
                         className="aspect-video w-full object-cover"
-                      />
+                      onError={(event) => { event.currentTarget.onerror = null; event.currentTarget.src = `${import.meta.env.BASE_URL}cover-fallback.svg`; }} />
                       <div className="p-4">
                         <h3 className="text-lg font-semibold text-foreground">Gumball: Water Sons</h3>
                         <p className="mt-1 text-sm text-muted-foreground">Jogar dentro do site</p>
@@ -4170,10 +4702,12 @@ const Index = () => {
                       className="block w-full max-w-sm overflow-hidden rounded-2xl border border-border bg-background text-left shadow-sm transition hover:border-amber-500 hover:shadow-md"
                     >
                       <img
+                        loading="lazy"
+                        decoding="async"
                         src="https://images.toon-cdn.com/g/1328/thumb_en_68dd0d78aa507.webp"
                         alt=""
                         className="aspect-video w-full object-cover"
-                      />
+                      onError={(event) => { event.currentTarget.onerror = null; event.currentTarget.src = `${import.meta.env.BASE_URL}cover-fallback.svg`; }} />
                       <div className="p-4">
                         <h3 className="text-lg font-semibold text-foreground">Gumball Paintball</h3>
                         <p className="mt-1 text-sm text-muted-foreground">Jogar dentro do site</p>
@@ -4188,10 +4722,12 @@ const Index = () => {
                       className="block w-full max-w-sm overflow-hidden rounded-2xl border border-border bg-background text-left shadow-sm transition hover:border-amber-500 hover:shadow-md"
                     >
                       <img
+                        loading="lazy"
+                        decoding="async"
                         src="https://images.toon-cdn.com/g/353/thumb_en_6849fe0183337.webp"
                         alt=""
                         className="aspect-video w-full object-cover"
-                      />
+                      onError={(event) => { event.currentTarget.onerror = null; event.currentTarget.src = `${import.meta.env.BASE_URL}cover-fallback.svg`; }} />
                       <div className="p-4">
                         <h3 className="text-lg font-semibold text-foreground">Gumball: The Bungee</h3>
                         <p className="mt-1 text-sm text-muted-foreground">Jogar dentro do site</p>
@@ -4206,10 +4742,12 @@ const Index = () => {
                       className="block w-full max-w-sm overflow-hidden rounded-2xl border border-border bg-background text-left shadow-sm transition hover:border-amber-500 hover:shadow-md"
                     >
                       <img
+                        loading="lazy"
+                        decoding="async"
                         src="https://images.toon-cdn.com/g/908/thumb_en_68b982668cc55.webp"
                         alt=""
                         className="aspect-video w-full object-cover"
-                      />
+                      onError={(event) => { event.currentTarget.onerror = null; event.currentTarget.src = `${import.meta.env.BASE_URL}cover-fallback.svg`; }} />
                       <div className="p-4">
                         <h3 className="text-lg font-semibold text-foreground">Gumball: Bro-Squad</h3>
                         <p className="mt-1 text-sm text-muted-foreground">Jogar dentro do site</p>
@@ -4224,10 +4762,12 @@ const Index = () => {
                       className="block w-full max-w-sm overflow-hidden rounded-2xl border border-border bg-background text-left shadow-sm transition hover:border-amber-500 hover:shadow-md"
                     >
                       <img
+                        loading="lazy"
+                        decoding="async"
                         src="https://images.toon-cdn.com/g/1232/thumb_en_68b99eaaa1bef.webp"
                         alt=""
                         className="aspect-video w-full object-cover"
-                      />
+                      onError={(event) => { event.currentTarget.onerror = null; event.currentTarget.src = `${import.meta.env.BASE_URL}cover-fallback.svg`; }} />
                       <div className="p-4">
                         <h3 className="text-lg font-semibold text-foreground">Gumball: Dumb Race</h3>
                         <p className="mt-1 text-sm text-muted-foreground">Jogar dentro do site</p>
@@ -4242,10 +4782,12 @@ const Index = () => {
                       className="block w-full max-w-sm overflow-hidden rounded-2xl border border-border bg-background text-left shadow-sm transition hover:border-amber-500 hover:shadow-md"
                     >
                       <img
+                        loading="lazy"
+                        decoding="async"
                         src="https://images.toon-cdn.com/g/721/thumb_en_68b973e569cd4.webp"
                         alt=""
                         className="aspect-video w-full object-cover"
-                      />
+                      onError={(event) => { event.currentTarget.onerror = null; event.currentTarget.src = `${import.meta.env.BASE_URL}cover-fallback.svg`; }} />
                       <div className="p-4">
                         <h3 className="text-lg font-semibold text-foreground">Gumball: Home Alone Survival</h3>
                         <p className="mt-1 text-sm text-muted-foreground">Jogar dentro do site</p>
@@ -4260,10 +4802,12 @@ const Index = () => {
                       className="block w-full max-w-sm overflow-hidden rounded-2xl border border-border bg-background text-left shadow-sm transition hover:border-amber-500 hover:shadow-md"
                     >
                       <img
+                        loading="lazy"
+                        decoding="async"
                         src="https://images.toon-cdn.com/g/927/thumb_en_68b98df778710.webp"
                         alt=""
                         className="aspect-video w-full object-cover"
-                      />
+                      onError={(event) => { event.currentTarget.onerror = null; event.currentTarget.src = `${import.meta.env.BASE_URL}cover-fallback.svg`; }} />
                       <div className="p-4">
                         <h3 className="text-lg font-semibold text-foreground">Gumball: Tidy Up!</h3>
                         <p className="mt-1 text-sm text-muted-foreground">Jogar dentro do site</p>
@@ -4322,10 +4866,12 @@ const Index = () => {
                       className="block w-full max-w-sm overflow-hidden rounded-2xl border border-border bg-background text-left shadow-sm transition hover:border-amber-500 hover:shadow-md"
                     >
                       <img
+                        loading="lazy"
+                        decoding="async"
                         src="https://archive.org/services/img/gumball-donkey-dash_202409"
                         alt=""
                         className="aspect-video w-full object-cover"
-                      />
+                      onError={(event) => { event.currentTarget.onerror = null; event.currentTarget.src = `${import.meta.env.BASE_URL}cover-fallback.svg`; }} />
                       <div className="p-4">
                         <h3 className="text-lg font-semibold text-foreground">Gumball Donkey Dash</h3>
                         <p className="mt-1 text-sm text-muted-foreground">Jogar dentro do site</p>
@@ -4340,10 +4886,12 @@ const Index = () => {
                       className="block w-full max-w-sm overflow-hidden rounded-2xl border border-border bg-background text-left shadow-sm transition hover:border-amber-500 hover:shadow-md"
                     >
                       <img
+                        loading="lazy"
+                        decoding="async"
                         src="https://archive.org/services/img/hard-hat-hustle"
                         alt=""
                         className="aspect-video w-full object-cover"
-                      />
+                      onError={(event) => { event.currentTarget.onerror = null; event.currentTarget.src = `${import.meta.env.BASE_URL}cover-fallback.svg`; }} />
                       <div className="p-4">
                         <h3 className="text-lg font-semibold text-foreground">Hard Hat Hustle</h3>
                         <p className="mt-1 text-sm text-muted-foreground">Jogar dentro do site</p>
@@ -4358,10 +4906,12 @@ const Index = () => {
                       className="block w-full max-w-sm overflow-hidden rounded-2xl border border-border bg-background text-left shadow-sm transition hover:border-amber-500 hover:shadow-md"
                     >
                       <img
+                        loading="lazy"
+                        decoding="async"
                         src="https://archive.org/services/img/the-amazing-world-of-gumball-battle-bowlers"
                         alt=""
                         className="aspect-video w-full object-cover"
-                      />
+                      onError={(event) => { event.currentTarget.onerror = null; event.currentTarget.src = `${import.meta.env.BASE_URL}cover-fallback.svg`; }} />
                       <div className="p-4">
                         <h3 className="text-lg font-semibold text-foreground">The Amazing World of Gumball: Battle Bowlers</h3>
                         <p className="mt-1 text-sm text-muted-foreground">Jogar dentro do site</p>
@@ -4475,10 +5025,12 @@ const Index = () => {
                   {tvPausedVideo && (
                     <div className="mt-8 flex flex-col gap-5 border-t border-border pt-6 sm:flex-row sm:items-center">
                       <img
+                        loading="lazy"
+                        decoding="async"
                         src={tvPausedVideo.externalThumbnail}
                         alt=""
                         className="aspect-video w-full rounded-2xl bg-slate-950 object-cover sm:w-64"
-                      />
+                      onError={(event) => { event.currentTarget.onerror = null; event.currentTarget.src = `${import.meta.env.BASE_URL}cover-fallback.svg`; }} />
                       <div>
                         <p className="text-sm text-muted-foreground">Na programação</p>
                         <h3 className="mt-1 text-xl font-semibold text-foreground">{tvPausedVideo.title}</h3>
@@ -4509,6 +5061,7 @@ const Index = () => {
                     name: category.name,
                     externalThumbnail: CATEGORY_COVER_IMAGES[category.id] ?? '',
                     contentType: category.id === TURMA_DA_MONICA_CATEGORY_ID ? 'movie' : 'series',
+                    imdbRating: SERIES_IMDB_INFO[category.id],
                   }))}
                   searchQuery={searchQuery}
                   onVideoSelect={handleVideoSelect}
@@ -4528,7 +5081,9 @@ const Index = () => {
               )}
 
               {currentPage === 'profiles' && (
-                <ProfileManager onProfileSelect={handleProfileSelect} />
+                <ProfileManager
+                  onProfileSelect={handleProfileSelect}
+                />
               )}
             </main>
           </>
