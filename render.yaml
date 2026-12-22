@@ -1,0 +1,13 @@
+services:
+  - type: web
+    name: streamflow-profiles-api
+    runtime: node
+    buildCommand: npm ci
+    startCommand: npm run api
+    envVars:
+      - key: TURSO_DATABASE_URL
+        sync: false
+      - key: TURSO_AUTH_TOKEN
+        sync: false
+      - key: CORS_ORIGINS
+        value: https://jmsjunior87.github.io,http://localhost:5173,http://127.0.0.1:8080
