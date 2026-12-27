@@ -93,6 +93,35 @@ const APENAS_UM_SHOW_CATALOG_COVER = 'https://drive.google.com/thumbnail?id=1MDK
 const APENAS_UM_SHOW_HERO_COVER = 'https://drive.google.com/thumbnail?id=1NlW_bOw5qFVUWRjDgCKs1qainxgH0YE1&sz=w640';
 const APENAS_UM_SHOW_LOGO = 'https://drive.google.com/thumbnail?id=1Q6OUmMPGGX-jKcTyORLdzJHfo52spb93&sz=w480';
 const HORA_DE_AVENTURA_CATEGORY_ID = 'Hora de Aventura';
+const ATTACK_ON_TITAN_CATEGORY_ID = 'Attack on Titan';
+const ATTACK_ON_TITAN_SEASON_1_ID = `${ATTACK_ON_TITAN_CATEGORY_ID} - Temporada 1`;
+const ATTACK_ON_TITAN_SEASON_1_EPISODES = [
+  'https://visiontv.shop/series/340569/452831/55630.mp4',
+  'https://visiontv.shop/series/340569/452831/55631.mp4',
+  'https://visiontv.shop/series/340569/452831/55632.mp4',
+  'https://visiontv.shop/series/340569/452831/55633.mp4',
+  'https://visiontv.shop/series/340569/452831/55634.mp4',
+  'https://visiontv.shop/series/340569/452831/55635.mp4',
+  'https://visiontv.shop/series/340569/452831/55636.mp4',
+  'https://visiontv.shop/series/340569/452831/55637.mp4',
+  'https://visiontv.shop/series/340569/452831/55638.mp4',
+  'https://visiontv.shop/series/340569/452831/55639.mp4',
+  'https://visiontv.shop/series/340569/452831/55640.mp4',
+  'https://visiontv.shop/series/340569/452831/55641.mp4',
+  'https://visiontv.shop/series/340569/452831/55642.mp4',
+  'https://visiontv.shop/series/340569/452831/55643.mp4',
+  'https://visiontv.shop/series/340569/452831/55644.mp4',
+  'https://visiontv.shop/series/340569/452831/55645.mp4',
+  'https://visiontv.shop/series/340569/452831/55646.mp4',
+  'https://visiontv.shop/series/340569/452831/55647.mp4',
+  'https://visiontv.shop/series/340569/452831/55648.mp4',
+  'https://visiontv.shop/series/340569/452831/55649.mp4',
+  'https://visiontv.shop/series/340569/452831/55650.mp4',
+  'https://visiontv.shop/series/340569/452831/55651.mp4',
+  'https://visiontv.shop/series/340569/452831/55652.mp4',
+  'https://visiontv.shop/series/340569/452831/55653.mp4',
+  'https://visiontv.shop/series/340569/452831/55654.mp4',
+] as const;
 const HORA_DE_AVENTURA_SEASON_1_ID = `${HORA_DE_AVENTURA_CATEGORY_ID} - Temporada 1`;
 const HORA_DE_AVENTURA_SEASON_1_THUMBNAIL = 'https://drive.google.com/thumbnail?id=14XejfYuvQdDACtjqQoBqTtysOVHqdhO8&sz=w640';
 const HORA_DE_AVENTURA_SEASON_1_EPISODES = [
@@ -2861,6 +2890,22 @@ const initialMockVideos: Video[] = [
   videoUrl,
 })),
 
+...ATTACK_ON_TITAN_SEASON_1_EPISODES.map((videoUrl, index) => {
+  const episodeNumber = index + 1;
+  return {
+    id: `attack-on-titan-s01e${String(episodeNumber).padStart(2, '0')}`,
+    title: `Episódio ${episodeNumber}`,
+    externalThumbnail: `${import.meta.env.BASE_URL}thumbnails/attack-on-titan-s01e${String(episodeNumber).padStart(2, '0')}-frame.jpg`,
+    duration: '--:--',
+    ageRating: '16',
+    categoryId: ATTACK_ON_TITAN_CATEGORY_ID,
+    subcategoryId: ATTACK_ON_TITAN_SEASON_1_ID,
+    category: ATTACK_ON_TITAN_CATEGORY_ID,
+    description: '',
+    videoUrl,
+  };
+}),
+
 ...DC_SUPER_HERO_GIRLS_SEASON_1_EPISODE_URLS.map(([episodeNumber, videoUrl]) => ({
   id: `pomf-dc-super-hero-girls-s01e${String(episodeNumber).padStart(2, '0')}`,
   title: DC_SUPER_HERO_GIRLS_SEASON_1_EPISODE_TITLES[episodeNumber - 1],
@@ -2987,6 +3032,8 @@ const REAL_TV_CHANNELS: Video[] = [
 ];
 
 const CATEGORIES: Category[] = [
+  { id: ATTACK_ON_TITAN_CATEGORY_ID, name: ATTACK_ON_TITAN_CATEGORY_ID },
+  { id: ATTACK_ON_TITAN_SEASON_1_ID, name: 'Temporada 1', parentId: ATTACK_ON_TITAN_CATEGORY_ID },
   { id: HORA_DE_AVENTURA_CATEGORY_ID, name: HORA_DE_AVENTURA_CATEGORY_ID },
   { id: HORA_DE_AVENTURA_SEASON_1_ID, name: 'Temporada 1', parentId: HORA_DE_AVENTURA_CATEGORY_ID },
   { id: APENAS_UM_SHOW_CATEGORY_ID, name: APENAS_UM_SHOW_CATEGORY_ID },
@@ -3079,6 +3126,7 @@ const CATEGORIES: Category[] = [
 ];
 
 const CATEGORY_COVER_IMAGES: Record<string, string> = {
+  [ATTACK_ON_TITAN_CATEGORY_ID]: 'https://m.media-amazon.com/images/S/pv-target-images/c7f94605a557d4585dc3db8bb8941c05a0e6c67a316fe9b5da91728c13ebaadb.jpg',
   [DC_SUPER_HERO_GIRLS_CATEGORY_ID]: 'https://drive.google.com/thumbnail?id=1zz8PVi76lCI0_PhIZBBKP3ctVelSaWiT&sz=w640',
   [HORA_DE_AVENTURA_CATEGORY_ID]: 'https://drive.google.com/thumbnail?id=1KPrkVXTU_vEVyVvzl0awC7a_toV0neGw&sz=w640',
   [APENAS_UM_SHOW_CATEGORY_ID]: APENAS_UM_SHOW_CATALOG_COVER,
@@ -3102,6 +3150,7 @@ const CATEGORY_COVER_IMAGES: Record<string, string> = {
 };
 
 const SERIES_HERO_IMAGES: Record<string, string> = {
+  [ATTACK_ON_TITAN_CATEGORY_ID]: 'https://occ-0-2218-2219.1.nflxso.net/dnm/api/v6/6AYY37jfdO6hpXcMjf9Yu5cnmO0/AAAABaJlp9bRylRXLngIVYI6MnGDJF3Fg0V9jtgdHj80KMSXaPf-K-oieINZK6-oii5s97rClaLcm-L5Uupo7jVEBdLGFczMC5vanALX.jpg?r=54e',
   [DC_SUPER_HERO_GIRLS_CATEGORY_ID]: 'https://drive.google.com/thumbnail?id=1s9asHSQbKzg8qiKPVNiYNkdDvsE0PzdT&sz=w640',
   [HORA_DE_AVENTURA_CATEGORY_ID]: 'https://drive.google.com/thumbnail?id=14XejfYuvQdDACtjqQoBqTtysOVHqdhO8&sz=w640',
   [APENAS_UM_SHOW_CATEGORY_ID]: APENAS_UM_SHOW_HERO_COVER,
@@ -3124,6 +3173,7 @@ const SERIES_HERO_IMAGES: Record<string, string> = {
 };
 
 const CATEGORY_LOGOS: Record<string, string> = {
+  [ATTACK_ON_TITAN_CATEGORY_ID]: 'https://static.wikia.nocookie.net/animeverso/images/e/e9/AOTRender.png/revision/latest/scale-to-width-down/600?cb=20240407005522&path-prefix=pt-br',
   [DC_SUPER_HERO_GIRLS_CATEGORY_ID]: 'https://thumb.wikimedia.org/wikipedia/commons/thumb/7/74/Dc_superhero_girls_logo.png/330px-Dc_superhero_girls_logo.png?utm_source=zgh.wikipedia.org&utm_campaign=index&utm_content=thumbnail',
   [HORA_DE_AVENTURA_CATEGORY_ID]: 'https://drive.google.com/thumbnail?id=1gI4MxCC9NYm7MVwp4PJ9Q_HpC-5kaITh&sz=w480',
   [APENAS_UM_SHOW_CATEGORY_ID]: APENAS_UM_SHOW_LOGO,
@@ -3150,6 +3200,7 @@ const getLogoImageUrl = (url?: string) => {
 };
 
 const SERIES_DESCRIPTIONS: Record<string, string> = {
+  [ATTACK_ON_TITAN_CATEGORY_ID]: 'Em um mundo cercado por muralhas, Eren Yeager e seus amigos entram para a Tropa de Exploração após a humanidade sofrer um ataque devastador dos Titãs. A luta pela sobrevivência revela segredos sobre as criaturas e sobre a própria história da humanidade.',
   [ZICA_CATEGORY_ID]: 'Zica é uma garota de 14 anos criativa, alternativa e cheia de atitude que se sente em preto e branco em um mundo colorido. Entre os dramas da escola, conflitos familiares e a busca por sua própria identidade, ela encontra na música e no grafite sua principal forma de expressão — contando com os amigos de banda Gui e Batata e com os conselhos inusitados de seus três camaleões de estimação.',
   [HORA_DE_AVENTURA_CATEGORY_ID]: 'Finn, um garoto humano aventureiro, e Jake, seu melhor amigo e cão mágico capaz de esticar e mudar de forma, percorrem a mística Terra de Ooo em busca de missões heroicas. Entre salvar a Princesa Jujuba dos planos do Rei Gelado e explorar masmorras perigosas ao lado de figuras como a vampira Marceline e o videogame vivo BMO, a dupla transforma cada dia em uma aventura imprevisível.',
   [DC_SUPER_HERO_GIRLS_CATEGORY_ID]: 'Na Escola Secundária de Metrópolis, seis adolescentes extraordinárias tentam lidar com provas, amizades e crushes enquanto escondem um grande segredo: elas são as maiores defensoras da cidade. Juntas, Mulher-Maravilha, Supergirl, Batgirl, Bumblebee, Zatanna e Lanterna Verde unem suas forças e personalidades opostas para enfrentar supervilões e salvar o dia antes que o sinal da escola toque.',
@@ -3181,6 +3232,7 @@ const GUMBALL_CATEGORY_ID = 'O Incrível Mundo de Gumball';
 const GUMBALL_SEASON_2_ID = 'O Incrível Mundo de Gumball - Temporada 2';
 const DIGITAL_CIRCUS_CATEGORY_ID = 'O Incrível Circo Digital';
 const SERIES_IMDB_INFO: Record<string, string> = {
+  [ATTACK_ON_TITAN_CATEGORY_ID]: '9.1',
   [HORA_DE_AVENTURA_CATEGORY_ID]: '8.7',
   [DC_SUPER_HERO_GIRLS_CATEGORY_ID]: '7.3',
   [MUNDO_TORAJO_CATEGORY_ID]: '8.6',
