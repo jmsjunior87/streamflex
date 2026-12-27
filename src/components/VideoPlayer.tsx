@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
+import Hls from 'hls.js';
 import { Play, Pause, Volume, VolumeOff, Maximize, ArrowLeft, Heart, X, ListVideo } from 'lucide-react';
 import { RufflePlayer } from '@/components/RufflePlayer';
 
@@ -195,6 +196,8 @@ interface Video {
   youtubePlayerLanguage?: string;
   externalThumbnail: string;
   extractionCode?: string;
+  realChannelCountry?: string;
+  realChannelVariants?: Array<{ country: string; videoUrl: string }>;
 }
 
 interface VideoPlayerProps {
@@ -203,11 +206,11 @@ interface VideoPlayerProps {
   resumeTime?: number;
   relatedVideos: Video[];
   onVideoSelect: (video: Video) => void;
-  recommendedSeries?: {
+  recommendedSeries?: Array<{
     name: string;
     video: Video;
     trailerVideo?: Video;
-  };
+  }>;
   isFavorite: boolean;
   onToggleFavorite: () => void;
   hasNextEpisode?: boolean;
@@ -231,6 +234,9 @@ interface VideoPlayerProps {
   onPipClose?: () => void;
   onPositionChange?: (positionSeconds: number, durationSeconds: number) => void;
   isTvForeground?: boolean;
+  realChannelOptions?: Video[];
+  onRealChannelSelect?: (video: Video) => void;
+  onRealChannelVariantSelect?: (country: string, videoUrl: string) => void;
 }
 
 const getYouTubeId = (url?: string) => {
@@ -388,6 +394,7 @@ const isLainEmbedUrl = (url?: string) => {
 
 const getVideoMimeType = (url: string) => {
   const extension = url.split(/[?#]/, 1)[0].split('.').pop()?.toLowerCase();
+  if (extension === 'm3u8') return 'application/vnd.apple.mpegurl';
   if (extension === 'mkv') return 'video/x-matroska';
   if (extension === 'webm') return 'video/webm';
   if (extension === 'ogv') return 'video/ogg';
@@ -428,6 +435,9 @@ export const VideoPlayer: React.FC<VideoPlayerProps> = ({
   onPipClose,
   onPositionChange,
   isTvForeground = false,
+  realChannelOptions = [],
+  onRealChannelSelect,
+  onRealChannelVariantSelect,
 }) => {
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const containerRef = useRef<HTMLDivElement | null>(null);
@@ -463,6 +473,7 @@ export const VideoPlayer: React.FC<VideoPlayerProps> = ({
   const vimeoId = getVimeoId(video.videoUrl);
   const internetArchiveEmbedUrl = getInternetArchiveEmbedUrl(video.videoUrl);
   const googleDriveEmbedUrl = getGoogleDriveEmbedUrl(video.videoUrl);
+  const isFreeTvStudioVideo = /(^|\.)freetv\.studio$/i.test(new URL(video.videoUrl).hostname);
   const internetArchiveFileUrl = getInternetArchiveFileUrl(video.videoUrl);
   const catboxVideoUrl = getCatboxVideoUrl(video.videoUrl);
   const lainUrl = getLainVideoUrl(video.videoUrl);
@@ -476,6 +487,8 @@ export const VideoPlayer: React.FC<VideoPlayerProps> = ({
   recommendedSeriesRef.current = recommendedSeries;
   const isYouTubeVideo = Boolean(youtubeId || video.youtubePlaylistId);
   const isVimeoVideo = Boolean(vimeoId);
+  const isRealLiveChannel = Boolean(video.realChannelCountry);
+  const isSeekDisabled = isTvMode || isRealLiveChannel;
   const isInternetArchiveVideo = !isYouTubeVideo && !isPinterestVideo && Boolean(internetArchiveEmbedUrl);
   const isGoogleDriveVideo = !isYouTubeVideo && !isPinterestVideo && Boolean(googleDriveEmbedUrl);
   const tvCurrentScheduleIndex = tvSchedule.findIndex(scheduledVideo => scheduledVideo.id === tvCurrentVideoId);
@@ -497,18 +510,26 @@ export const VideoPlayer: React.FC<VideoPlayerProps> = ({
   const effectiveFillViewport = fillViewport && !isPipMode;
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [manualRetryKey, setManualRetryKey] = useState(0);
   const [nextEpisodeCountdown, setNextEpisodeCountdown] = useState<number | null>(null);
   const [showAgeRating, setShowAgeRating] = useState(false);
   const [showControls, setShowControls] = useState(true);
   const [showSeriesRecommendation, setShowSeriesRecommendation] = useState(false);
-  const [recommendationTrailerMuted, setRecommendationTrailerMuted] = useState(true);
   const [showTvSchedule, setShowTvSchedule] = useState(false);
+  const [showRealChannelMenu, setShowRealChannelMenu] = useState<'countries' | 'channels' | null>(null);
   const [showEpisodePicker, setShowEpisodePicker] = useState(false);
   const [episodePickerSeasonId, setEpisodePickerSeasonId] = useState<string | null>(video.subcategoryId ?? null);
   const forceMutedRef = useRef(forceMuted);
   const internalMutedRef = useRef(isMuted);
   forceMutedRef.current = forceMuted;
   internalMutedRef.current = isMuted;
+
+  const handleManualRetry = useCallback(() => {
+    setError(null);
+    setLoading(true);
+    setIsPlaying(false);
+    setManualRetryKey(key => key + 1);
+  }, []);
 
   useEffect(() => {
     const shouldMute = forceMuted || isMuted;
@@ -595,8 +616,7 @@ export const VideoPlayer: React.FC<VideoPlayerProps> = ({
     clearNextEpisodeCountdown();
     if (shouldAdvance) {
       onEndedRef.current?.();
-    } else if (recommendedSeriesRef.current) {
-      setRecommendationTrailerMuted(true);
+    } else if (recommendedSeriesRef.current?.length) {
       setShowSeriesRecommendation(true);
     }
   }, [clearNextEpisodeCountdown]);
@@ -680,8 +700,8 @@ export const VideoPlayer: React.FC<VideoPlayerProps> = ({
           videoId: currentYoutubeIdRef.current ?? youtubeId ?? '',
           playerVars: {
             autoplay: 1,
-            controls: isTvMode ? 0 : 1,
-            disablekb: isTvMode ? 1 : 0,
+            controls: 0,
+            disablekb: 1,
             mute: forceMuted || isMuted ? 1 : 0,
             enablejsapi: 1,
             modestbranding: 1,
@@ -800,7 +820,7 @@ export const VideoPlayer: React.FC<VideoPlayerProps> = ({
       activeYoutubeIdRef.current = null;
       youtubeContainerRef.current?.replaceChildren();
     };
-  }, [handleEpisodeEnded, isTvMode, isYouTubeVideo, revealControls, showAgeRatingOnStart, updateNextEpisodeCountdown, video.youtubePlaylistId, video.youtubePlaylistIndex]);
+  }, [handleEpisodeEnded, isTvMode, isYouTubeVideo, manualRetryKey, revealControls, showAgeRatingOnStart, updateNextEpisodeCountdown, video.youtubePlaylistId, video.youtubePlaylistIndex]);
 
   useEffect(() => {
     if (!isYouTubeVideo || !youtubeId || !youtubePlayerRef.current || activeYoutubeIdRef.current === youtubeId) return;
@@ -848,7 +868,7 @@ export const VideoPlayer: React.FC<VideoPlayerProps> = ({
         if (privateHash) embedUrl.searchParams.set('h', privateHash);
         embedUrl.searchParams.set('autoplay', '1');
         if (forceMutedRef.current || internalMutedRef.current) embedUrl.searchParams.set('muted', '1');
-        embedUrl.searchParams.set('controls', isTvMode ? '0' : '1');
+        embedUrl.searchParams.set('controls', isSeekDisabled ? '0' : '1');
         embedUrl.searchParams.set('title', '0');
         embedUrl.searchParams.set('byline', '0');
         embedUrl.searchParams.set('portrait', '0');
@@ -872,7 +892,7 @@ export const VideoPlayer: React.FC<VideoPlayerProps> = ({
         const player = new api.Player(iframe, {
           autoplay: true,
           muted: forceMutedRef.current || internalMutedRef.current,
-          controls: !isTvMode,
+          controls: false,
           playsinline: true,
         });
         vimeoPlayerRef.current = player;
@@ -935,11 +955,11 @@ export const VideoPlayer: React.FC<VideoPlayerProps> = ({
       vimeoPlayerRef.current = null;
       vimeoContainerRef.current?.replaceChildren();
     };
-  }, [handleEpisodeEnded, isTvMode, isVimeoVideo, revealControls, showAgeRatingOnStart, updateNextEpisodeCountdown, video.id, video.title, video.videoUrl, vimeoId]);
+  }, [handleEpisodeEnded, isTvMode, isVimeoVideo, manualRetryKey, revealControls, showAgeRatingOnStart, updateNextEpisodeCountdown, video.id, video.title, video.videoUrl, vimeoId]);
 
   // Eventos nativos do vídeo
   useEffect(() => {
-    if (isYouTubeVideo || isVimeoVideo || isPinterestVideo || isInternetArchiveVideo || isGoogleDriveVideo || isLainEmbed || isFlashVideo) {
+    if (isYouTubeVideo || isVimeoVideo || isPinterestVideo || isInternetArchiveVideo || isGoogleDriveVideo || isFreeTvStudioVideo || isLainEmbed || isFlashVideo) {
       return;
     }
 
@@ -1010,7 +1030,17 @@ export const VideoPlayer: React.FC<VideoPlayerProps> = ({
       showAgeRatingOnStart();
     };
     const onPause = () => setIsPlaying(false);
-    const onEndedEvent = handleEpisodeEnded;
+    const onEndedEvent = isRealLiveChannel
+      ? () => {
+          setLoading(true);
+          if (hlsRef.current) {
+            hlsRef.current.startLoad(-1);
+          } else {
+            el.load();
+          }
+          el.play().then(() => setIsPlaying(true)).catch(() => undefined);
+        }
+      : handleEpisodeEnded;
     const onError = () => {
       console.error('Erro de mídia nativo. Verifique o src e o formato.');
       setError('Não foi possível reproduzir o vídeo. Formato ou URL inválida.');
@@ -1038,7 +1068,7 @@ export const VideoPlayer: React.FC<VideoPlayerProps> = ({
       el.removeEventListener('ended', onEndedEvent);
       el.removeEventListener('error', onError);
     };
-  }, [handleEpisodeEnded, isFlashVideo, isGoogleDriveVideo, isInternetArchiveVideo, isLainEmbed, isPinterestVideo, isYouTubeVideo, isVimeoVideo, isTvMode, playbackUrl, revealControls, showAgeRatingOnStart, updateNextEpisodeCountdown, video]);
+  }, [handleEpisodeEnded, isFlashVideo, isFreeTvStudioVideo, isGoogleDriveVideo, isInternetArchiveVideo, isLainEmbed, isPinterestVideo, isRealLiveChannel, isYouTubeVideo, isVimeoVideo, isTvMode, manualRetryKey, playbackUrl, revealControls, showAgeRatingOnStart, updateNextEpisodeCountdown, video]);
 
   // Pomf rejeita solicitações vindas do endereço local do player. O vídeo
   // direto não aceita uma política de referência própria, então aplicamos a
@@ -1082,7 +1112,7 @@ export const VideoPlayer: React.FC<VideoPlayerProps> = ({
     setError(null);
     setLoading(true);
 
-    if (isYouTubeVideo || isVimeoVideo || isFlashVideo) {
+    if (isYouTubeVideo || isVimeoVideo || isFlashVideo || isFreeTvStudioVideo) {
       setLoading(false);
       return;
     }
@@ -1105,6 +1135,84 @@ export const VideoPlayer: React.FC<VideoPlayerProps> = ({
     if (isInternetArchiveVideo || isGoogleDriveVideo) return;
 
     if (!el) return;
+
+    const isHlsStream = /\.m3u8(?:[?#]|$)/i.test(playbackUrl);
+    if (isHlsStream) {
+      if (Hls.isSupported()) {
+        const hls = new Hls({ enableWorker: true, liveDurationInfinity: isRealLiveChannel });
+        let fatalRecoveryAttempts = 0;
+        let hlsLoadTimeout: number | null = null;
+        const armHlsStallTimeout = () => {
+          if (hlsLoadTimeout !== null) window.clearTimeout(hlsLoadTimeout);
+          hlsLoadTimeout = window.setTimeout(() => {
+            setError('A transmissÃ£o parou de carregar. Se travou, clique aqui para reiniciar o canal.');
+            setLoading(false);
+          }, 15000);
+        };
+        armHlsStallTimeout();
+        hlsRef.current = hls;
+        hls.loadSource(playbackUrl);
+        hls.attachMedia(el);
+        hls.on(Hls.Events.MANIFEST_PARSED, () => {
+          if (hlsLoadTimeout !== null) {
+            window.clearTimeout(hlsLoadTimeout);
+            hlsLoadTimeout = null;
+          }
+          setError(null);
+          setLoading(false);
+          armHlsStallTimeout();
+          el.play().then(() => setIsPlaying(true)).catch(() => setLoading(false));
+        });
+        hls.on(Hls.Events.FRAG_BUFFERED, () => {
+          if (hlsLoadTimeout !== null) {
+            window.clearTimeout(hlsLoadTimeout);
+            hlsLoadTimeout = null;
+          }
+          setError(null);
+          setLoading(false);
+          armHlsStallTimeout();
+          if (isRealLiveChannel && el.paused) {
+            el.play().then(() => setIsPlaying(true)).catch(() => undefined);
+          }
+        });
+        hls.on(Hls.Events.ERROR, (_event, data) => {
+          if (!data.fatal) return;
+          console.error('Erro fatal ao reproduzir o stream HLS:', data);
+          if (fatalRecoveryAttempts < 2 && data.type === Hls.ErrorTypes.NETWORK_ERROR) {
+            fatalRecoveryAttempts += 1;
+            setLoading(true);
+            armHlsStallTimeout();
+            hls.startLoad();
+            return;
+          }
+          if (fatalRecoveryAttempts < 2 && data.type === Hls.ErrorTypes.MEDIA_ERROR) {
+            fatalRecoveryAttempts += 1;
+            setLoading(true);
+            armHlsStallTimeout();
+            hls.recoverMediaError();
+            return;
+          }
+          setError(`Falha HLS: ${data.type} / ${data.details}. Se travou, clique aqui para reiniciar o canal.`);
+          setLoading(false);
+        });
+        return () => {
+          if (hlsLoadTimeout !== null) window.clearTimeout(hlsLoadTimeout);
+          hls.destroy();
+          if (hlsRef.current === hls) hlsRef.current = null;
+        };
+      }
+
+      if (el.canPlayType('application/vnd.apple.mpegurl')) {
+        el.src = playbackUrl;
+        el.load();
+        el.play().then(() => setIsPlaying(true)).catch(() => setLoading(false));
+        return;
+      }
+
+      setError('Este navegador não oferece suporte à transmissão HLS.');
+      setLoading(false);
+      return;
+    }
 
     // Vídeos diretos de terceiros não precisam de CORS para reprodução e
     // alguns hosts não enviam os cabeçalhos CORS necessários.
@@ -1131,7 +1239,7 @@ export const VideoPlayer: React.FC<VideoPlayerProps> = ({
       });
 
     return () => {};
-  }, [playbackUrl, catboxVideoUrl, lainUrl, isFlashVideo, isGoogleDriveVideo, isInternetArchiveVideo, isPinterestVideo, isLainEmbed, isYouTubeVideo, isVimeoVideo, isTvMode, youtubeId]);
+  }, [playbackUrl, catboxVideoUrl, lainUrl, isFlashVideo, isFreeTvStudioVideo, isGoogleDriveVideo, isInternetArchiveVideo, isPinterestVideo, isLainEmbed, isRealLiveChannel, isYouTubeVideo, isVimeoVideo, isTvMode, manualRetryKey, youtubeId]);
 
   // Aquece o próximo arquivo antes da troca automática ou manual.
   useEffect(() => {
@@ -1269,7 +1377,7 @@ export const VideoPlayer: React.FC<VideoPlayerProps> = ({
   };
 
   const handleSeek = (e: React.ChangeEvent<HTMLInputElement>) => {
-    if (isTvMode) return;
+    if (isSeekDisabled) return;
     const v = parseFloat(e.target.value || '0');
     setCurrentTime(v);
     if (videoRef.current) videoRef.current.currentTime = v;
@@ -1277,8 +1385,45 @@ export const VideoPlayer: React.FC<VideoPlayerProps> = ({
     if (isVimeoVideo) vimeoPlayerRef.current?.setCurrentTime(v).catch(() => undefined);
   };
 
+  const seekLiveChannel = (offsetSeconds: number) => {
+    const element = videoRef.current;
+    if (!isRealLiveChannel || !element || element.seekable.length === 0) return;
+
+    const firstSeekableStart = element.seekable.start(0);
+    const lastSeekableEnd = element.seekable.end(element.seekable.length - 1);
+    const safeEnd = Math.max(firstSeekableStart, lastSeekableEnd - 0.5);
+    let nextPosition = Math.max(firstSeekableStart, Math.min(safeEnd, element.currentTime + offsetSeconds));
+
+    if (offsetSeconds === 0) {
+      const liveSyncPosition = hlsRef.current?.liveSyncPosition;
+      nextPosition = Number.isFinite(liveSyncPosition)
+        ? Math.max(firstSeekableStart, Math.min(safeEnd, liveSyncPosition))
+        : safeEnd;
+    }
+
+    try {
+      element.currentTime = nextPosition;
+      setCurrentTime(nextPosition);
+    } catch (seekError) {
+      console.warn('NÃ£o foi possÃ­vel buscar nesse trecho da transmissÃ£o ao vivo.', seekError);
+    }
+  };
+
   const handleSeekBy = (offsetSeconds: number) => {
-    if (isTvMode) return;
+    if (isSeekDisabled) return;
+
+    if (isVimeoVideo && vimeoPlayerRef.current) {
+      const player = vimeoPlayerRef.current;
+      player.getCurrentTime()
+        .then(position => player.getDuration().then(seekDuration => ({ position, seekDuration })))
+        .then(({ position, seekDuration }) => {
+          const nextPosition = Math.max(0, Math.min(seekDuration || Number.POSITIVE_INFINITY, position + offsetSeconds));
+          setCurrentTime(nextPosition);
+          return player.setCurrentTime(nextPosition);
+        })
+        .catch(seekError => console.warn('NÃ£o foi possÃ­vel buscar no vÃ­deo do Vimeo.', seekError));
+      return;
+    }
 
     let position = currentTime;
     let seekDuration = duration;
@@ -1449,6 +1594,7 @@ export const VideoPlayer: React.FC<VideoPlayerProps> = ({
               style={effectiveFillViewport || isFullscreen ? { height: '100vh' } : { height: isPipMode ? '100%' : undefined, paddingTop: isPipMode ? undefined : '56.25%' }}
             >
               <iframe
+                key={manualRetryKey}
                 src={lainUrl ?? undefined}
                 title={video.title}
                 allow="autoplay; fullscreen; picture-in-picture"
@@ -1463,6 +1609,7 @@ export const VideoPlayer: React.FC<VideoPlayerProps> = ({
               style={effectiveFillViewport || isFullscreen ? { height: '100vh' } : { height: isPipMode ? '100%' : undefined, paddingTop: isPipMode ? undefined : '56.25%' }}
             >
               <iframe
+                key={manualRetryKey}
                 src={internetArchiveEmbedUrl ?? undefined}
                 title={video.title}
                 allow="autoplay; fullscreen; picture-in-picture"
@@ -1477,7 +1624,23 @@ export const VideoPlayer: React.FC<VideoPlayerProps> = ({
               style={effectiveFillViewport || isFullscreen ? { height: '100vh' } : { height: isPipMode ? '100%' : undefined, paddingTop: isPipMode ? undefined : '56.25%' }}
             >
               <iframe
+                key={manualRetryKey}
                 src={googleDriveEmbedUrl ?? undefined}
+                title={video.title}
+                allow="autoplay; fullscreen; picture-in-picture"
+                allowFullScreen
+                onLoad={() => setLoading(false)}
+                className="absolute inset-0 h-full w-full border-0"
+              />
+            </div>
+          ) : isFreeTvStudioVideo ? (
+            <div
+              className="relative w-full"
+              style={effectiveFillViewport || isFullscreen ? { height: '100vh' } : { height: isPipMode ? '100%' : undefined, paddingTop: isPipMode ? undefined : '56.25%' }}
+            >
+              <iframe
+                key={manualRetryKey}
+                src={video.videoUrl}
                 title={video.title}
                 allow="autoplay; fullscreen; picture-in-picture"
                 allowFullScreen
@@ -1501,7 +1664,7 @@ export const VideoPlayer: React.FC<VideoPlayerProps> = ({
                 width: '100%',
                 height: effectiveFillViewport || isFullscreen ? '100vh' : isPipMode ? '100%' : 'auto',
                 background: '#000',
-                objectFit: 'cover',
+                objectFit: 'contain',
               }}
             >
               <source src={playbackUrl} type={getVideoMimeType(playbackUrl)} />
@@ -1509,7 +1672,7 @@ export const VideoPlayer: React.FC<VideoPlayerProps> = ({
             </video>
           )}
 
-          {!isFlashVideo && !isYouTubeVideo && !isVimeoVideo && !isPinterestVideo && !isInternetArchiveVideo && !isGoogleDriveVideo && !isLainEmbed ? (
+          {!isFlashVideo && !isPinterestVideo && !isInternetArchiveVideo && !isGoogleDriveVideo && !isFreeTvStudioVideo && !isLainEmbed ? (
             <div
               className={`absolute bottom-0 left-0 right-0 z-[2] bg-gradient-to-t from-black to-transparent p-4 transition-opacity duration-300 ${
                 showControls ? 'opacity-100' : 'pointer-events-none opacity-0'
@@ -1519,40 +1682,48 @@ export const VideoPlayer: React.FC<VideoPlayerProps> = ({
                 <button onClick={handlePlayPause} className="text-white">
                   {isPlaying ? <Pause /> : <Play />}
                 </button>
-                <button
-                  type="button"
-                  onClick={() => handleSeekBy(-10)}
-                  disabled={isTvMode}
-                  aria-label="Voltar 10 segundos"
-                  title="Voltar 10 segundos"
-                  className="mx-2 inline-flex items-center gap-1 text-white disabled:cursor-not-allowed disabled:opacity-60"
-                >
-                  <span className="text-sm font-semibold">-10s</span>
-                </button>
-                <input
-                  type="range"
-                  min={0}
-                  max={duration || 0}
-                  value={currentTime}
-                  onChange={handleSeek}
-                  disabled={isTvMode}
-                  aria-label={isTvMode ? 'Busca desativada na TV' : 'Buscar no vídeo'}
-                  title={isTvMode ? 'A busca fica desativada na TV' : undefined}
-                  className={`mx-4 flex-grow ${isTvMode ? 'cursor-not-allowed opacity-60' : ''}`}
-                />
-                <button
-                  type="button"
-                  onClick={() => handleSeekBy(10)}
-                  disabled={isTvMode}
-                  aria-label="Avançar 10 segundos"
-                  title="Avançar 10 segundos"
-                  className="mx-2 inline-flex items-center gap-1 text-white disabled:cursor-not-allowed disabled:opacity-60"
-                >
-                  <span className="text-sm font-semibold">+10s</span>
-                </button>
-                <div className="text-white text-sm">
-                  {formatTime(currentTime)} / {formatTime(duration)}
-                </div>
+                {isRealLiveChannel ? (
+                  <div className="flex flex-1 items-center justify-center gap-3">
+                    <button
+                      type="button"
+                      onClick={() => seekLiveChannel(-10)}
+                      aria-label="Voltar 10 segundos na transmissão"
+                      title="Voltar 10 segundos"
+                      className="rounded-full bg-white/15 px-3 py-1.5 text-sm font-bold text-white transition hover:bg-white/25"
+                    >
+                      -10s
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => seekLiveChannel(0)}
+                      aria-label="Voltar para ao vivo"
+                      title="Voltar para o ponto ao vivo"
+                      className="inline-flex items-center gap-2 rounded-full bg-red-600 px-4 py-1.5 text-sm font-bold tracking-wide text-white"
+                    >
+                      <span className="h-2 w-2 animate-pulse rounded-full bg-white" /> AO VIVO
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => seekLiveChannel(10)}
+                      aria-label="Avançar 10 segundos na transmissão"
+                      title="Avançar 10 segundos"
+                      className="rounded-full bg-white/15 px-3 py-1.5 text-sm font-bold text-white transition hover:bg-white/25"
+                    >
+                      +10s
+                    </button>
+                  </div>
+                ) : (
+                  <>
+                    <button type="button" onClick={() => handleSeekBy(-10)} disabled={isSeekDisabled} aria-label="Voltar 10 segundos" title="Voltar 10 segundos" className="mx-2 inline-flex items-center gap-1 text-white disabled:cursor-not-allowed disabled:opacity-60">
+                      <span className="text-sm font-semibold">-10s</span>
+                    </button>
+                    <input type="range" min={0} max={duration || 0} value={currentTime} onChange={handleSeek} disabled={isSeekDisabled} aria-label={isSeekDisabled ? 'Busca desativada na transmissão ao vivo' : 'Buscar no vídeo'} title={isSeekDisabled ? 'A busca fica desativada na transmissão ao vivo' : undefined} className={`mx-4 flex-grow ${isSeekDisabled ? 'cursor-not-allowed opacity-60' : ''}`} />
+                    <button type="button" onClick={() => handleSeekBy(10)} disabled={isSeekDisabled} aria-label="Avançar 10 segundos" title="Avançar 10 segundos" className="mx-2 inline-flex items-center gap-1 text-white disabled:cursor-not-allowed disabled:opacity-60">
+                      <span className="text-sm font-semibold">+10s</span>
+                    </button>
+                    <div className="text-white text-sm">{formatTime(currentTime)} / {formatTime(duration)}</div>
+                  </>
+                )}
               </div>
 
               <div className="flex items-center justify-between">
@@ -1585,83 +1756,134 @@ export const VideoPlayer: React.FC<VideoPlayerProps> = ({
         </div>
       </div>
 
-      {showSeriesRecommendation && recommendedSeries && (
+      {showSeriesRecommendation && recommendedSeries?.length ? (
         <div
           className="fixed inset-0 z-[10002] flex items-center justify-center bg-black/80 p-6"
           role="dialog"
           aria-modal="true"
           aria-labelledby="series-recommendation-title"
         >
-          <div className="w-full max-w-lg overflow-hidden rounded-2xl bg-slate-900 text-white shadow-2xl">
-            {recommendedSeries.trailerVideo?.youtubeId ? (
-              <iframe
-                src={`https://www.youtube.com/embed/${recommendedSeries.trailerVideo.youtubeId}?autoplay=1&mute=1&controls=1&rel=0&playsinline=1`}
-                title={`${recommendedSeries.name} - trailer`}
-                allow="autoplay; encrypted-media; picture-in-picture"
-                allowFullScreen
-                className="aspect-video w-full border-0"
-              />
-            ) : recommendedSeries.trailerVideo ? (
-              <div className="relative">
-                <video
-                  autoPlay
-                  muted={recommendationTrailerMuted}
-                  controls
-                  playsInline
-                  poster={recommendedSeries.trailerVideo.externalThumbnail}
-                  aria-label={`${recommendedSeries.name} - trailer`}
-                  className="aspect-video w-full bg-black object-contain"
-                >
-                  <source
-                    src={recommendedSeries.trailerVideo.videoUrl}
-                    type={getVideoMimeType(recommendedSeries.trailerVideo.videoUrl)}
+          <div className="max-h-[90vh] w-full max-w-6xl overflow-y-auto rounded-2xl bg-slate-900 text-white shadow-2xl">
+            <div className="space-y-2 p-6 pb-3">
+              <p className="text-sm font-semibold uppercase tracking-wide text-sky-300">Série finalizada!</p>
+              <h2 id="series-recommendation-title" className="text-2xl font-bold">Escolha uma série para assistir</h2>
+            </div>
+            <div className="grid gap-4 px-6 pb-5 sm:grid-cols-2 lg:grid-cols-3">
+              {recommendedSeries.map((series) => (
+                <article key={series.video.categoryId ?? series.video.id} className="overflow-hidden rounded-xl border border-white/10 bg-slate-800">
+                  <img
+                    src={series.trailerVideo?.youtubeId
+                      ? `https://img.youtube.com/vi/${series.trailerVideo.youtubeId}/hqdefault.jpg`
+                      : series.trailerVideo?.externalThumbnail ?? series.video.externalThumbnail}
+                    alt={`Trailer de ${series.name}`}
+                    loading="lazy"
+                    className="aspect-video w-full object-cover"
                   />
-                </video>
-                {recommendationTrailerMuted && (
-                  <button
-                    type="button"
-                    onClick={() => setRecommendationTrailerMuted(false)}
-                    className="absolute right-3 top-3 z-10 inline-flex items-center gap-2 rounded-full bg-black/75 px-3 py-2 text-sm font-semibold text-white hover:bg-black"
-                    aria-label="Ativar som do trailer"
-                  >
-                    <Volume size={18} />
-                    Ativar som
-                  </button>
-                )}
-              </div>
-            ) : (
-              <img
-                src={recommendedSeries.video.externalThumbnail}
-                alt={`Capa de ${recommendedSeries.name}`}
-                className="aspect-video w-full object-cover"
-              />
-            )}
-            <div className="space-y-4 p-6">
-              <p className="text-sm font-semibold uppercase tracking-wide text-sky-300">
-                Série finalizada!
-              </p>
-              <h2 id="series-recommendation-title" className="text-2xl font-bold">
-                Que tal assistir {recommendedSeries.name}?
-              </h2>
-              <div className="flex flex-wrap gap-3">
-                <button
-                  onClick={() => onVideoSelect(recommendedSeries.video)}
-                  className="rounded-lg bg-sky-600 px-4 py-2 font-semibold hover:bg-sky-500"
-                >
-                  Assistir série
-                </button>
-                <button
-                  onClick={handleClose}
-                  className="rounded-lg bg-white/10 px-4 py-2 font-semibold hover:bg-white/20"
-                >
-                  Voltar ao catálogo
-                </button>
-              </div>
+                  <div className="space-y-3 p-4">
+                    <h3 className="text-lg font-semibold">{series.name}</h3>
+                    <div className="flex flex-wrap gap-2">
+                      <button
+                        onClick={() => onVideoSelect(series.video)}
+                        className="rounded-lg bg-sky-600 px-3 py-2 text-sm font-semibold hover:bg-sky-500"
+                      >
+                        Assistir série
+                      </button>
+                      {series.trailerVideo && (
+                        <button
+                          onClick={() => onVideoSelect(series.trailerVideo!)}
+                          className="rounded-lg bg-white/10 px-3 py-2 text-sm font-semibold hover:bg-white/20"
+                        >
+                          Ver trailer
+                        </button>
+                      )}
+                    </div>
+                  </div>
+                </article>
+              ))}
+            </div>
+            <div className="px-6 pb-6">
+              <button onClick={handleClose} className="rounded-lg bg-white/10 px-4 py-2 font-semibold hover:bg-white/20">
+                Voltar ao catálogo
+              </button>
             </div>
           </div>
         </div>
+      ) : null}
+      {video.realChannelCountry && (
+        <>
+          <div className={`absolute right-4 top-4 z-[10001] flex flex-col items-end gap-2 transition-opacity ${
+            showControls ? 'opacity-100' : 'pointer-events-none opacity-0'
+          }`}>
+            {(video.realChannelVariants?.length ?? 0) > 1 && (
+              <button
+                type="button"
+                onClick={() => setShowRealChannelMenu(current => current === 'countries' ? null : 'countries')}
+                className="rounded-full bg-black/75 px-4 py-3 text-sm font-medium text-white shadow-lg"
+              >
+                Trocar país · {video.realChannelCountry}
+              </button>
+            )}
+            {realChannelOptions.length > 1 && (
+              <button
+                type="button"
+                onClick={() => setShowRealChannelMenu(current => current === 'channels' ? null : 'channels')}
+                className="rounded-full bg-black/75 px-4 py-3 text-sm font-medium text-white shadow-lg"
+              >
+                Trocar canal
+              </button>
+            )}
+            <button
+              type="button"
+              onClick={handleManualRetry}
+              className="rounded-full border border-white/30 bg-black/75 px-4 py-3 text-sm font-medium text-white shadow-lg transition hover:bg-slate-800 focus:outline-none focus:ring-2 focus:ring-sky-400"
+              aria-label="Se travou, clique aqui para reiniciar o canal"
+            >
+              Se travou, clique aqui
+            </button>
+          </div>
+          {showRealChannelMenu && (
+            <div className="fixed inset-0 z-[10003] flex items-start justify-end bg-black/60 p-4 pt-16" role="dialog" aria-modal="true">
+              <section className="w-full max-w-sm rounded-2xl border border-white/10 bg-slate-950 p-4 text-white shadow-2xl">
+                <div className="mb-3 flex items-center justify-between">
+                  <h2 className="text-lg font-semibold">
+                    {showRealChannelMenu === 'countries' ? 'Trocar país' : 'Canais reais'}
+                  </h2>
+                  <button type="button" onClick={() => setShowRealChannelMenu(null)} className="rounded-full px-3 py-1 hover:bg-white/10">Fechar</button>
+                </div>
+                <div className="space-y-2">
+                  {showRealChannelMenu === 'countries'
+                    ? video.realChannelVariants?.map(variant => (
+                      <button
+                        key={variant.country}
+                        type="button"
+                        onClick={() => {
+                          onRealChannelVariantSelect?.(variant.country, variant.videoUrl);
+                          setShowRealChannelMenu(null);
+                        }}
+                        className={`block w-full rounded-xl px-4 py-3 text-left hover:bg-white/10 ${variant.country === video.realChannelCountry ? 'bg-white/10 font-semibold' : ''}`}
+                      >
+                        {video.title} · {variant.country}
+                      </button>
+                    ))
+                    : realChannelOptions.map(channel => (
+                      <button
+                        key={channel.id}
+                        type="button"
+                        onClick={() => {
+                          onRealChannelSelect?.(channel);
+                          setShowRealChannelMenu(null);
+                        }}
+                        className={`block w-full rounded-xl px-4 py-3 text-left hover:bg-white/10 ${channel.id === video.id ? 'bg-white/10 font-semibold' : ''}`}
+                      >
+                        {channel.title} · {channel.realChannelCountry}
+                      </button>
+                    ))}
+                </div>
+              </section>
+            </div>
+          )}
+        </>
       )}
-
       {isTvMode && (
         <>
           <button
@@ -1743,11 +1965,13 @@ export const VideoPlayer: React.FC<VideoPlayerProps> = ({
                         key={scheduledVideo.id}
                         className={`flex items-center gap-3 rounded-xl p-2 ${isOnAir ? 'bg-red-500/15 ring-1 ring-red-400/60' : 'bg-white/5'}`}
                       >
-                        <img
-                          src={scheduledVideo.externalThumbnail}
-                          alt=""
-                          className="aspect-video w-28 shrink-0 rounded-lg bg-black object-cover"
-                        />
+                        <span className="relative aspect-video w-28 shrink-0 overflow-hidden rounded-lg bg-black">
+                            <img
+                              src={scheduledVideo.externalThumbnail}
+                              alt=""
+                              className="absolute inset-0 h-full w-full object-cover"
+                            />
+                        </span>
                         <div className="min-w-0">
                           <p className="truncate text-sm font-medium">{scheduledVideo.title}</p>
                           <p className="truncate text-xs text-slate-400">{scheduledVideo.category}</p>
@@ -1848,11 +2072,13 @@ export const VideoPlayer: React.FC<VideoPlayerProps> = ({
                             : 'bg-white/5 hover:bg-white/10'
                         }`}
                       >
-                        <img
-                          src={episode.externalThumbnail}
-                          alt=""
-                          className="aspect-video w-28 shrink-0 rounded-lg bg-black object-cover"
-                        />
+                        <span className="relative aspect-video w-28 shrink-0 overflow-hidden rounded-lg bg-black">
+                          <img
+                            src={episode.externalThumbnail}
+                            alt=""
+                            className="absolute inset-0 h-full w-full object-cover"
+                          />
+                        </span>
                         <span className="min-w-0 flex-1">
                           <span className="block truncate text-sm font-medium">{episode.title || `Episódio ${index + 1}`}</span>
                           <span className={`mt-1 block text-xs ${isCurrentEpisode ? 'text-sky-300' : 'text-slate-400'}`}>

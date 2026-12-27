@@ -19,4 +19,9 @@ export interface Video {
   vimeoId?: string;
   externalThumbnail: string;
   contentType?: 'movie' | 'episode';
+  realChannelCountry?: string;
+  realChannelVariants?: Array<{
+    country: string;
+    videoUrl: string;
+  }>;
 }

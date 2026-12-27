@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import Hls from 'hls.js';
 import { ChevronDown, Gamepad2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import {
@@ -34,12 +35,94 @@ const GUMBALL_CHRONICLES_SEASON_1_ID = `${GUMBALL_CHRONICLES_CATEGORY_ID} - Temp
 const GUMBALL_CHRONICLES_CATALOG_COVER = 'https://drive.google.com/thumbnail?id=1jDBiAJ-QMOy1jToqmZLYkQmWWrtn9uhc&sz=w640';
 const GUMBALL_CHRONICLES_HERO_COVER = 'https://drive.google.com/thumbnail?id=1zGyX-fPtZenYS3hdOcQmuMl3sRIYWlIX&sz=w640';
 const GUMBALL_CHRONICLES_LOGO = 'https://drive.google.com/thumbnail?id=1aBRNB3GI5X4d7fF2iFnXKxiYQe0K14PJ&sz=w480';
+const DC_SUPER_HERO_GIRLS_CATEGORY_ID = 'DC Super Hero Girls';
+const DC_SUPER_HERO_GIRLS_SEASON_1_ID = `${DC_SUPER_HERO_GIRLS_CATEGORY_ID} - Temporada 1`;
+const DC_SUPER_HERO_GIRLS_SEASON_2_ID = `${DC_SUPER_HERO_GIRLS_CATEGORY_ID} - Temporada 2`;
+const DC_SUPER_HERO_GIRLS_SEASON_1_EPISODE_TITLES = [
+  '#Doce Justiça (Parte 1)', '#Doce Justiça (Parte 2)', '#Doce Justiça (Parte 3)', '#Doce Justiça (Parte 4)',
+  '#Aventuras de Babá de Coelho', '#Triângulo Odioso', '#Balde de Burrito', '#Conhecendo a Cheetah', '#Linha Abelha', '#Super Quem?',
+  '#Eletricidade Máxima', '#Ela Quer Ser Gigante', '#Uma Briga no Museu', '#Semana Decisiva', '#Ajudando o Morcego', '#Amizade Verde',
+  '#Passe de Mágica', '#Pets em Ação', '#GothamCon', '#DC Super Hero Boys (Parte 1)', '#DC Super Hero Boys (Parte 2)',
+  '#Amigas Só Que Não (Parte 1)', '#Amigas Só Que Não (Parte 2)', '#Almas Gêmeas (Parte 1)', '#Almas Gêmeas (Parte 2)',
+  '#Abracadabrapalooza', '#Gato Furioso', '#O Bom, o Mau e o Bizarro', '#De Volta num Flash', '#Surto de Poder',
+  '#Ovos Mexidos', '#Rainha do Drama', '#AllyCat (Parte 1)', '#AllyCat (Parte 2)', '#Retiro', '#Jantar para Cinco',
+  '#Vivendo o Pesadelo', '#Tudo sobre Zee', '#Titãs Adolescentes', '#Pinguim Imperador', '#Notícias de Última Hora', '#Curso Intensivo',
+  '#Liga das Sombras (Parte 1)', '#Liga das Sombras (Parte 2)', '#Invasora Doméstica', '#É Complicado', '#O Pássaro e a Abelha',
+  '#Animais Fantásticos e Como Cuidar Deles', '#Fantasma da Escola', '#Incrível Tia Antíope',
+  '#A Princesa Fresca da Feira Renascentista (Parte 1)', '#A Princesa Fresca da Feira Renascentista (Parte 2)',
+] as const;
+const DC_SUPER_HERO_GIRLS_SEASON_1_EPISODE_URLS: ReadonlyArray<readonly [number, string]> = [
+  [1, 'https://pomf2.lain.la/f/kw4hb0zx.mp4'], [2, 'https://pomf2.lain.la/f/ez663wnu.mp4'],
+  [3, 'https://pomf2.lain.la/f/yzirodmn.mp4'], [4, 'https://pomf2.lain.la/f/a6jtcoqr.mp4'],
+  [5, 'https://pomf2.lain.la/f/q67to79d.mp4'], [6, 'https://pomf2.lain.la/f/xuc1kr9h.mp4'],
+  [7, 'https://pomf2.lain.la/f/ve3cqlvr.mp4'], [8, 'https://pomf2.lain.la/f/y5mf8zih.mp4'],
+  [9, 'https://pomf2.lain.la/f/ak752cfx.mp4'], [10, 'https://pomf2.lain.la/f/i6jm9zgq.mp4'],
+  [11, 'https://pomf2.lain.la/f/7snwvcih.mp4'], [12, 'https://pomf2.lain.la/f/tsrml39u.mp4'],
+  [13, 'https://pomf2.lain.la/f/5aefuynm.mp4'], [14, 'https://pomf2.lain.la/f/6e9pdvsr.mp4'],
+  [15, 'https://pomf2.lain.la/f/g7gsl5q5.mp4'], [16, 'https://pomf2.lain.la/f/enz13njq.mp4'],
+  [17, 'https://pomf2.lain.la/f/fgyuv1rp.mp4'], [18, 'https://pomf2.lain.la/f/c5pkiso3.mp4'],
+  [19, 'https://pomf2.lain.la/f/2gvpuuw0.mp4'], [20, 'https://pomf2.lain.la/f/r9yxd8kb.mp4'],
+  [21, 'https://pomf2.lain.la/f/px98va3d.mp4'], [22, 'https://pomf2.lain.la/f/iqddd2iw.mp4'],
+  [23, 'https://pomf2.lain.la/f/373ni2vd.mp4'], [24, 'https://pomf2.lain.la/f/megudd9k.mp4'],
+  [25, 'https://pomf2.lain.la/f/1p2yxe2s.mp4'], [26, 'https://pomf2.lain.la/f/u1mzta6o.mp4'],
+  [27, 'https://pomf2.lain.la/f/4iv79soh.mp4'], [28, 'https://pomf2.lain.la/f/rob73z1e.mp4'],
+  [29, 'https://pomf2.lain.la/f/q4f4cy0m.mp4'], [30, 'https://pomf2.lain.la/f/otln05ru.mp4'],
+  [31, 'https://pomf2.lain.la/f/da7fgwad.mp4'], [32, 'https://pomf2.lain.la/f/7tuwebfj.mp4'],
+  [33, 'https://pomf2.lain.la/f/ojqigsho.mp4'], [34, 'https://pomf2.lain.la/f/zv19fj4a.mp4'],
+  [35, 'https://pomf2.lain.la/f/kav8z5ku.mp4'], [36, 'https://pomf2.lain.la/f/ew7huexr.mp4'],
+  [37, 'https://pomf2.lain.la/f/y8530r2u.mp4'], [38, 'https://pomf2.lain.la/f/wi1ur8nu.mp4'],
+  [39, 'https://pomf2.lain.la/f/76sn67l3.mp4'], [40, 'https://pomf2.lain.la/f/9j2yvs7o.mp4'],
+  [41, 'https://pomf2.lain.la/f/zn5zdgd2.mp4'], [42, 'https://pomf2.lain.la/f/co3xfubm.mp4'],
+  [43, 'https://pomf2.lain.la/f/pgqmcb9k.mp4'], [44, 'https://pomf2.lain.la/f/x66kkth4.mp4'],
+  [45, 'https://pomf2.lain.la/f/k80sqzoe.mp4'], [46, 'https://pomf2.lain.la/f/3mb58b9e.mp4'],
+  [47, 'https://pomf2.lain.la/f/pgbzhqpq.mp4'], [48, 'https://pomf2.lain.la/f/ht9dsccg.mp4'],
+  [49, 'https://pomf2.lain.la/f/h4c8kjh7.mp4'], [50, 'https://pomf2.lain.la/f/4qdwtz4b.mp4'],
+  [51, 'https://pomf2.lain.la/f/z85s35th.mp4'], [52, 'https://pomf2.lain.la/f/36jmqxuc.mp4'],
+];
 const APENAS_UM_SHOW_CATEGORY_ID = 'Apenas um Show';
 const APENAS_UM_SHOW_SEASON_1_ID = `${APENAS_UM_SHOW_CATEGORY_ID} - Temporada 1`;
+const APENAS_UM_SHOW_SEASON_2_ID = `${APENAS_UM_SHOW_CATEGORY_ID} - Temporada 2`;
+const APENAS_UM_SHOW_SEASON_2_EPISODE_TITLES = [
+  'Olá Senhor', 'Tá na Hora', 'Dia de Reconhecimento', 'Espiada', 'Tonto', 'Minha Mãe', 'Pontuação Máxima',
+  'Ódio Contra a Televisão', 'Pete Festeiro', 'Lavagem Cerebral', 'Benson se Foi', 'Mas eu Tenho um Recibo',
+  'Essa é a Minha Música', 'Musculosa', 'Trabalhador Temporário', 'Sorte Minha', 'A Gente Se Vê Lá',
+  'Me Faça um Favor', 'No Cemitério', 'Luta de Verdade Mesmo', 'Lá no Topo', 'A Coruja Noturna',
+  'Um Monte de Patinhos', 'Maior Esperto', 'Primeiro Dia (Piloto)', 'Olha o Vírus', 'Fedorento', 'Vídeo de Karaokê',
+] as const;
 const APENAS_UM_SHOW_CATALOG_COVER = 'https://drive.google.com/thumbnail?id=1MDKJvxTV_gIfgZhpb6GPTHkgUkSX1Owj&sz=w640';
 const APENAS_UM_SHOW_HERO_COVER = 'https://drive.google.com/thumbnail?id=1NlW_bOw5qFVUWRjDgCKs1qainxgH0YE1&sz=w640';
 const APENAS_UM_SHOW_LOGO = 'https://drive.google.com/thumbnail?id=1Q6OUmMPGGX-jKcTyORLdzJHfo52spb93&sz=w480';
 const HORA_DE_AVENTURA_CATEGORY_ID = 'Hora de Aventura';
+const HORA_DE_AVENTURA_SEASON_1_ID = `${HORA_DE_AVENTURA_CATEGORY_ID} - Temporada 1`;
+const HORA_DE_AVENTURA_SEASON_1_THUMBNAIL = 'https://drive.google.com/thumbnail?id=14XejfYuvQdDACtjqQoBqTtysOVHqdhO8&sz=w640';
+const HORA_DE_AVENTURA_SEASON_1_EPISODES = [
+  [1, 'Pânico na Festa do Pijama', 'https://pomf2.lain.la/f/3wg3kf6a.mp4'],
+  [2, 'Problemas na Terra do Caroço', 'https://pomf2.lain.la/f/ctxtp5c4.mp4'],
+  [3, 'Prisioneiras do Amor', 'https://pomf2.lain.la/f/apajkxwx.mp4'],
+  [4, 'Dona Tromba', 'https://pomf2.lain.la/f/ozrxunxn.mp4'],
+  [5, 'O Enquirídio!', 'https://pomf2.lain.la/f/7uodzosh.mp4'],
+  [6, 'Zigue-Zague', 'https://pomf2.lain.la/f/txggxop8.mp4'],
+  [7, 'Ricardio, o Coração', 'https://pomf2.lain.la/f/4t7nend9.mp4'],
+  [8, 'Hora de Negócios', 'https://pomf2.lain.la/f/7gds0zgm.mp4'],
+  [9, 'Minhas Duas Pessoas Prediletas', 'https://pomf2.lain.la/f/1yfac3vl.mp4'],
+  [10, 'Memórias da Montanha Boom Boom', 'https://pomf2.lain.la/f/obct4l1z.mp4'],
+  [11, 'Bruxo', 'https://pomf2.lain.la/f/jla4rbys.mp4'],
+  [12, 'Despejados!', 'https://pomf2.lain.la/f/x1rhz9js.mp4'],
+  [13, 'Cidade dos Ladrões', 'https://pomf2.lain.la/f/gxi87xrh.mp4'],
+  [14, 'O Jardim da Bruxa', 'https://pomf2.lain.la/f/ri1t5td4.mp4'],
+  [15, 'O Que É a Vida?', 'https://pomf2.lain.la/f/kn3b8z2m.mp4'],
+  [16, 'Oceanos de Medo', 'https://pomf2.lain.la/f/8ztdl9b9.mp4'],
+  [17, 'Quando os Sinos do Casamento Derretem', 'https://pomf2.lain.la/f/s2lwbftz.mp4'],
+  [18, 'Masmorra', 'https://pomf2.lain.la/f/q5huvsos.mp4'],
+  [19, 'O Duque', 'https://pomf2.lain.la/f/5bnbwqno.mp4'],
+  [20, 'Cidade das Aberrações', 'https://pomf2.lain.la/f/i8vkeyc2.mp4'],
+  [21, 'Donny', 'https://pomf2.lain.la/f/279zo1qn.mp4'],
+  [22, 'Criado', 'https://pomf2.lain.la/f/3kc67mao.mp4'],
+  [23, 'Sonho de Dia Chuvoso', 'https://pomf2.lain.la/f/hswtealk.mp4'],
+  [24, 'O Que Vocês Fizeram?', 'https://pomf2.lain.la/f/mmp32tvi.mp4'],
+  [25, 'O Herói Dele', 'https://pomf2.lain.la/f/nbxbz369.mp4'],
+  [26, 'Mói Tripa', 'https://pomf2.lain.la/f/w3cnjjbb.mp4'],
+] as const;
 const GUMBALL_CHRONICLES_EPISODES = [
   [1, 'Dia das Mães', 'https://pomf2.lain.la/f/22nxyips.mp4'],
   [2, 'O Mais Procurado de Elmore', 'https://pomf2.lain.la/f/uru8v6es.mp4'],
@@ -61,6 +144,8 @@ const CARTOON_NETWORK_SERIES = [
   { id: GUMBALL_CHRONICLES_CATEGORY_ID, name: GUMBALL_CHRONICLES_CATEGORY_ID },
   { id: 'O Anuário de Darwin', name: 'O Anuário de Darwin' },
   { id: 'Oswaldo', name: 'Oswaldo' },
+  { id: HORA_DE_AVENTURA_CATEGORY_ID, name: HORA_DE_AVENTURA_CATEGORY_ID },
+  { id: DC_SUPER_HERO_GIRLS_CATEGORY_ID, name: DC_SUPER_HERO_GIRLS_CATEGORY_ID },
   { id: APENAS_UM_SHOW_CATEGORY_ID, name: APENAS_UM_SHOW_CATEGORY_ID },
 ] as const;
 const DARWIN_YEARBOOK_CATEGORY_ID = 'O Anuário de Darwin';
@@ -76,7 +161,6 @@ const DARWIN_YEARBOOK_EPISODES = [
 const ZICA_CATEGORY_ID = 'Zica e os Camaleões';
 const ZICA_SEASON_1_ID = `${ZICA_CATEGORY_ID} - Temporada 1`;
 const ZICA_SEASON_2_ID = `${ZICA_CATEGORY_ID} - Temporada 2`;
-HIDDEN_CATALOG_CATEGORY_IDS.add(ZICA_CATEGORY_ID);
 const STRANGE_GUMBALL_CATEGORY_ID = 'O Mundo Maravilhosamente Estranho de Gumball';
 const STRANGE_GUMBALL_SEASON_1_ID = `${STRANGE_GUMBALL_CATEGORY_ID} - Temporada 1`;
 const STRANGE_GUMBALL_SEASON_2_ID = `${STRANGE_GUMBALL_CATEGORY_ID} - Temporada 2`;
@@ -410,7 +494,8 @@ const MUNDO_TORAJO_SEASON_4_EPISODES = [
   ['affsGgXmgbI', 'O Linn está m0rto......................'],
   ['WOWUQIPTTV4', 'Eles estão presos..........'],
   ['AVqyHXWL2xU', 'Sim, nós cozinhamos de novo 🤪🔥'],
-  ['pbeN0SIAhQE', '💥 CRIAMOS O RPG DO MUNDO TORAJO 💥'],
+  ['pbeN0SIAhQE', '💥 CRIAMOS O RPG DO MUNDO TORAJO 💥'],
+  ['wMr3NCBokCc', 'O Mundo Torajo vai… ACABAR??????'],
 ] as const;
 const ZICA_SEASON_2_EPISODES = [
   ['Fim de Férias', 'Episódio 14 - Fim de Férias.mp4'],
@@ -629,7 +714,7 @@ const GUMBALL_SEASON_5_EPISODES = [
 
 const GUMBALL_SEASON_3_REPLACEMENT_URLS: Record<string, string> = {
   '01': 'https://visiontv.shop/series/340569/452831/72357.mp4',
-  '02': 'https://www-fontedecanais-plus.53jfkk67qqgs71.com/series/o%20incrivel%20mundo%20de%20gumball/114115.mp4?username=alphaserver24-vods&token=C1EQAgcOWlBaW0lEUlpfWEtfR04FAAEZBAoVD0lWUhIIGwIKCw8ZGhUBVl9HHRcOGE5cUQkKEjQbBQUCFRAQAgUFC0hRTkZDVElGSRoLBQgHGgAfAklCW1lCRUVISQkEFh4OAgQsDQ9IUUlfWF9ESxk%3D&token=1714cc39478faff9af1c6fa72e19fef6a0aaa578c01774746d7becf0c9d3bb14&exp=1797615450&uid=17',
+  '02': 'https://visiontv.shop/series/340569/452831/72358.mp4',
   '03': 'https://visiontv.shop/series/340569/452831/72359.mp4',
   '04': 'https://visiontv.shop/series/340569/452831/72360.mp4',
   '05': 'https://visiontv.shop/series/340569/452831/72361.mp4',
@@ -1419,7 +1504,7 @@ const initialMockVideos: Video[] = [
     subcategoryId: 'O Incrível Mundo de Gumball - Temporada 2',
     category: 'O Incrível Mundo de Gumball',
     description: '',
-    videoUrl: 'https://archive.org/download/ondeeubaixo.com-s-02-e-07-o-telefone-pt_202611/ondeeubaixo.com%20-%20S02E07%20-%20O%20Telefone_PT.mp4',
+    videoUrl: 'https://pomf2.lain.la/f/ay4thtl3.mp4',
 },
 
 {
@@ -2580,14 +2665,14 @@ const initialMockVideos: Video[] = [
 {
     id: 'archive-zica-s01e01',
     title: 'Sempre às Segundas',
-    externalThumbnail: 'https://archive.org/services/img/ep-07-ela-e-demais',
+    externalThumbnail: 'https://archive.org/services/img/zica-e-os-camaleoes',
     duration: '11:00',
     ageRating: '10',
     categoryId: ZICA_CATEGORY_ID,
     subcategoryId: ZICA_SEASON_1_ID,
     category: ZICA_CATEGORY_ID,
     description: '',
-    videoUrl: 'https://archive.org/download/ep-07-ela-e-demais/Ep%2001%20-%20Sempre%20%C3%80s%20Segundas.mp4',
+    videoUrl: 'https://archive.org/download/zica-e-os-camaleoes/Epis%C3%B3dio%2001%20-%20Sempre%20%C3%80s%20Segundas.mp4',
 },
 
 ...ZICA_SEASON_1_EPISODES.map(([title, fileName], index) => {
@@ -2602,7 +2687,7 @@ const initialMockVideos: Video[] = [
     subcategoryId: ZICA_SEASON_1_ID,
     category: ZICA_CATEGORY_ID,
     description: '',
-    videoUrl: `https://archive.org/download/ep-07-ela-e-demais/${encodeURIComponent(fileName)}`,
+    videoUrl: `https://archive.org/download/zicaeoscamaleoestemporada1_202509/${encodeURIComponent(fileName)}`,
   };
 }),
 
@@ -2618,7 +2703,9 @@ const initialMockVideos: Video[] = [
     subcategoryId: ZICA_SEASON_2_ID,
     category: ZICA_CATEGORY_ID,
     description: '',
-    videoUrl: `https://archive.org/download/ep-07-ela-e-demais/${encodeURIComponent(fileName)}`,
+    videoUrl: index === 0
+      ? 'https://pomf2.lain.la/f/rndvwoa8.mp4'
+      : `https://archive.org/download/zica-e-os-camaleoes/${encodeURIComponent(fileName)}`,
   };
 }),
 
@@ -2685,7 +2772,8 @@ const initialMockVideos: Video[] = [
 
 ...([
   ['pu49usWjg28', 'O RETORNO', TURMA_BATATINHA_CONFLICTS_SEASON_2_ID],
-  ['m78aL-CCYSo', 'CONSEQUÊNCIAS', TURMA_BATATINHA_CONFLICTS_SEASON_2_ID],
+  ['m78aL-CCYSo', 'CONSEQUÊNCIAS', TURMA_BATATINHA_CONFLICTS_SEASON_2_ID],
+  ['Zi3OY5n6u8Y', 'Episódio 3', TURMA_BATATINHA_CONFLICTS_SEASON_2_ID],
 ] as const).map(([youtubeId, title, subcategoryId], index) => ({
   id: `yt-turma-batatinha-conflitos-s02e${String(index + 1).padStart(2, '0')}`,
   title,
@@ -2744,6 +2832,48 @@ const initialMockVideos: Video[] = [
   videoUrl,
 })),
 
+...APENAS_UM_SHOW_SEASON_2_EPISODE_TITLES.map((title, index) => {
+  const episodeNumber = index + 1;
+  return {
+    id: `apenas-um-show-s02e${String(episodeNumber).padStart(2, '0')}`,
+    title,
+    externalThumbnail: `${import.meta.env.BASE_URL}thumbnails/apenas-um-show-s02e${String(episodeNumber).padStart(2, '0')}.jpg`,
+    duration: '--:--',
+    ageRating: '10',
+    categoryId: APENAS_UM_SHOW_CATEGORY_ID,
+    subcategoryId: APENAS_UM_SHOW_SEASON_2_ID,
+    category: APENAS_UM_SHOW_CATEGORY_ID,
+    description: '',
+    videoUrl: `https://visiontv.shop/series/340569/452831/${71900 + episodeNumber}.mp4`,
+  };
+}),
+
+...HORA_DE_AVENTURA_SEASON_1_EPISODES.map(([episodeNumber, title, videoUrl]) => ({
+  id: `pomf-hora-de-aventura-s01e${String(episodeNumber).padStart(2, '0')}`,
+  title,
+  externalThumbnail: `${import.meta.env.BASE_URL}thumbnails/hora-de-aventura-s01e${String(episodeNumber).padStart(2, '0')}.jpg`,
+  duration: '--:--',
+  ageRating: '10',
+  categoryId: HORA_DE_AVENTURA_CATEGORY_ID,
+  subcategoryId: HORA_DE_AVENTURA_SEASON_1_ID,
+  category: HORA_DE_AVENTURA_CATEGORY_ID,
+  description: '',
+  videoUrl,
+})),
+
+...DC_SUPER_HERO_GIRLS_SEASON_1_EPISODE_URLS.map(([episodeNumber, videoUrl]) => ({
+  id: `pomf-dc-super-hero-girls-s01e${String(episodeNumber).padStart(2, '0')}`,
+  title: DC_SUPER_HERO_GIRLS_SEASON_1_EPISODE_TITLES[episodeNumber - 1],
+  externalThumbnail: `${import.meta.env.BASE_URL}thumbnails/dc-super-hero-girls-s01e${String(episodeNumber).padStart(2, '0')}.jpg`,
+  duration: '--:--',
+  ageRating: 'L',
+  categoryId: DC_SUPER_HERO_GIRLS_CATEGORY_ID,
+  subcategoryId: DC_SUPER_HERO_GIRLS_SEASON_1_ID,
+  category: DC_SUPER_HERO_GIRLS_CATEGORY_ID,
+  description: '',
+  videoUrl,
+})),
+
 ].map(video => {
   const season1Episode = video.id.match(/^filegarden-gumball-s01e(\d{2})$/)?.[1];
   const season3Episode = video.id.match(/^archive-gumball-s03e(\d{2})$/)?.[1];
@@ -2761,10 +2891,107 @@ const initialMockVideos: Video[] = [
   return replacementUrl ? { ...video, videoUrl: replacementUrl } : video;
 });
 
+const CARTOON_NETWORK_BR_URL = 'https://cdn-1.netplaygo.com.br/CARTOON_NETWORK/tracks-v1a1/mono.m3u8';
+const CARTOON_NETWORK_PK_URL = 'https://vodzong.mjunoon.tv:8087/streamtest/cartoon-network-87/live/87H/chunks.m3u8';
+const CARTOON_NETWORK_ASIA_URL = 'https://cdn4.skygo.mn/live/disk1/Cartoon_Network/HLSv3-FTA/Cartoon_Network.m3u8';
+const REAL_TV_CHANNELS: Video[] = [
+  {
+    id: 'real-channel-boing-hd-italy',
+    title: 'Boing HD',
+    duration: 'Ao vivo',
+    ageRating: 'Livre',
+    category: 'Canais reais',
+    description: 'Transmissão ao vivo do canal Boing HD, da Itália.',
+    videoUrl: 'https://boing.akamaized.net/6380392800112/eu-central-1/6284318116001/eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJob3N0Ijoib3dwbnN1LmVncmVzcy5haGc3NmwiLCJhY2NvdW50X2lkIjoiNjI4NDMxODExNjAwMSIsImVobiI6ImJvaW5nLmFrYW1haXplZC5uZXQiLCJpc3MiOiJibGl2ZS1wbGF5YmFjay1zb3VyY2UtYXBpIiwic3ViIjoicGF0aG1hcHRva2VuIiwiYXVkIjpbIjYyODQzMTgxMTYwMDEiXSwianRpIjoiNjM4MDM5MjgwMDExMiJ9.0RWQ0yZrauU0cHSnbpBYhgyRPeq1Lyw6nOn_fo7_cg0/playlist-hls.m3u8',
+    externalThumbnail: 'https://www.boingtv.it/favicon.ico',
+    realChannelCountry: 'Itália',
+  },
+  {
+    id: 'real-channel-cartoon-network-brasil',
+    title: 'Cartoon Network',
+    duration: 'Ao vivo',
+    ageRating: 'Livre',
+    category: 'Canais reais',
+    description: 'Cartoon Network em diferentes feeds internacionais.',
+    videoUrl: CARTOON_NETWORK_BR_URL,
+    externalThumbnail: `${import.meta.env.BASE_URL}cover-fallback.svg`,
+    realChannelCountry: 'Brasil',
+    realChannelVariants: [
+      { country: 'Brasil', videoUrl: CARTOON_NETWORK_BR_URL },
+      { country: 'Paquistão', videoUrl: CARTOON_NETWORK_PK_URL },
+      { country: 'Ásia', videoUrl: CARTOON_NETWORK_ASIA_URL },
+      { country: 'Turquia', videoUrl: 'https://yayin2.canlitv.fun/live/cartoon-network.stream/playlist.m3u8?hash=52bd4730234d141e051826eede7104fa' },
+      { country: 'Rússia', videoUrl: 'https://uk-01.smotret-televizor.sbs/live/t9avDuis3Woo16zm.m3u8' },
+    ],
+  },
+  {
+    id: 'real-channel-discovery-kids-brasil',
+    title: 'Discovery Kids',
+    duration: 'Ao vivo',
+    ageRating: 'Livre',
+    category: 'Canais reais',
+    description: 'Transmissão ao vivo do Discovery Kids Brasil.',
+    videoUrl: 'https://cdn-1.netplaygo.com.br/DISCOVERY_KIDS/tracks-v1a1/mono.ts.m3u8',
+    externalThumbnail: `${import.meta.env.BASE_URL}cover-fallback.svg`,
+    realChannelCountry: 'Brasil',
+  },
+  {
+    id: 'real-channel-tooncast-brasil',
+    title: 'Tooncast',
+    duration: 'Ao vivo',
+    ageRating: 'Livre',
+    category: 'Canais reais',
+    description: 'Transmissão ao vivo do Tooncast.',
+    videoUrl: 'https://cdn-1.netplaygo.com.br/TOONCAST/tracks-v2a1/mono.ts.m3u8',
+    externalThumbnail: `${import.meta.env.BASE_URL}cover-fallback.svg`,
+    realChannelCountry: 'Brasil',
+  },
+  {
+    id: 'real-channel-cartoonito-brasil',
+    title: 'Cartoonito',
+    duration: 'Ao vivo',
+    ageRating: 'Livre',
+    category: 'Canais reais',
+    description: 'Transmissão ao vivo do Cartoonito Brasil.',
+    videoUrl: 'https://cdn-1.netplaygo.com.br/CARTOONITO/tracks-v2a1/mono.ts.m3u8',
+    externalThumbnail: `${import.meta.env.BASE_URL}cover-fallback.svg`,
+    realChannelCountry: 'Brasil',
+    realChannelVariants: [
+      { country: 'Brasil', videoUrl: 'https://cdn-1.netplaygo.com.br/CARTOONITO/tracks-v2a1/mono.ts.m3u8' },
+      { country: 'Itália', videoUrl: 'https://boing.akamaized.net/6380673432112/eu-central-1/6284318116001/eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJob3N0Ijoib3dwbnN1LmVncmVzcy5haGc3NmwiLCJhY2NvdW50X2lkIjoiNjI4NDMxODExNjAwMSIsImVobiI6ImJvaW5nLmFrYW1haXplZC5uZXQiLCJpc3MiOiJibGl2ZS1wbGF5YmFjay1zb3VyY2UtYXBpIiwic3ViIjoicGF0aG1hcHRva2VuIiwiYXVkIjpbIjYyODQzMTgxMTYwMDEiXSwianRpIjoiNjM4MDY3MzQzMjExMiJ9.WACYETOZxZYmZHRpxwRrATxVZQBdSoeaWdfhtLKx1kI/playlist-hls.m3u8' },
+      { country: 'CEE - Europa Central e Oriental', videoUrl: 'https://rundle.tv/proxy5.php?src=https://flash1.bogulus1.cfd/bomer/usergenrx2c86jey.m3u8' },
+    ],
+  },
+  {
+    id: 'real-channel-nickelodeon-brasil',
+    title: 'Nickelodeon Brasil',
+    duration: 'Ao vivo',
+    ageRating: 'Livre',
+    category: 'Canais reais',
+    description: 'Transmissão ao vivo do Nickelodeon Brasil.',
+    videoUrl: 'https://stmv2.srvif.com/nicktoons/nicktoons/playlist.m3u8',
+    externalThumbnail: `${import.meta.env.BASE_URL}cover-fallback.svg`,
+    realChannelCountry: 'Brasil',
+  },
+  {
+    id: 'real-channel-nick-jr-latino-espanol',
+    title: 'Nick Jr. Latino',
+    duration: 'Ao vivo',
+    ageRating: 'Livre',
+    category: 'Canais reais',
+    description: 'Transmissão do Nick Jr. em espanhol latino.',
+    videoUrl: 'https://streaming.onnethn.com/NICK_JR/tracks-v1a1/mono.ts.m3u8',
+    externalThumbnail: `${import.meta.env.BASE_URL}cover-fallback.svg`,
+    realChannelCountry: 'América Latina · espanhol',
+  },
+];
+
 const CATEGORIES: Category[] = [
   { id: HORA_DE_AVENTURA_CATEGORY_ID, name: HORA_DE_AVENTURA_CATEGORY_ID },
+  { id: HORA_DE_AVENTURA_SEASON_1_ID, name: 'Temporada 1', parentId: HORA_DE_AVENTURA_CATEGORY_ID },
   { id: APENAS_UM_SHOW_CATEGORY_ID, name: APENAS_UM_SHOW_CATEGORY_ID },
   { id: APENAS_UM_SHOW_SEASON_1_ID, name: 'Temporada 1', parentId: APENAS_UM_SHOW_CATEGORY_ID },
+  { id: APENAS_UM_SHOW_SEASON_2_ID, name: 'Temporada 2', parentId: APENAS_UM_SHOW_CATEGORY_ID },
   { id: THE_LOUD_HOUSE_CATEGORY_ID, name: THE_LOUD_HOUSE_CATEGORY_ID },
   { id: THE_LOUD_HOUSE_SEASON_1_ID, name: 'Temporada 1', parentId: THE_LOUD_HOUSE_CATEGORY_ID },
   { id: UNDER_CHIBI_CATEGORY_ID, name: UNDER_CHIBI_CATEGORY_ID },
@@ -2788,6 +3015,9 @@ const CATEGORIES: Category[] = [
   { id: MUNDO_TORAJO_SEASON_3_ID, name: MUNDO_TORAJO_SEASON_3_ID, parentId: MUNDO_TORAJO_CATEGORY_ID },
   { id: MUNDO_TORAJO_SEASON_4_ID, name: MUNDO_TORAJO_SEASON_4_ID, parentId: MUNDO_TORAJO_CATEGORY_ID },
   { id: 'Oswaldo', name: 'Oswaldo' },
+  { id: DC_SUPER_HERO_GIRLS_CATEGORY_ID, name: DC_SUPER_HERO_GIRLS_CATEGORY_ID },
+  { id: DC_SUPER_HERO_GIRLS_SEASON_1_ID, name: 'Temporada 1', parentId: DC_SUPER_HERO_GIRLS_CATEGORY_ID },
+  { id: DC_SUPER_HERO_GIRLS_SEASON_2_ID, name: 'Temporada 2', parentId: DC_SUPER_HERO_GIRLS_CATEGORY_ID },
   { id: 'Oswaldo - Temporada 1', name: 'Oswaldo - Temporada 1', parentId: 'Oswaldo' },
   { id: OSWALDO_SEASON_2_ID, name: OSWALDO_SEASON_2_ID, parentId: 'Oswaldo' },
   { id: OSWALDO_SEASON_3_ID, name: OSWALDO_SEASON_3_ID, parentId: 'Oswaldo' },
@@ -2849,6 +3079,7 @@ const CATEGORIES: Category[] = [
 ];
 
 const CATEGORY_COVER_IMAGES: Record<string, string> = {
+  [DC_SUPER_HERO_GIRLS_CATEGORY_ID]: 'https://drive.google.com/thumbnail?id=1zz8PVi76lCI0_PhIZBBKP3ctVelSaWiT&sz=w640',
   [HORA_DE_AVENTURA_CATEGORY_ID]: 'https://drive.google.com/thumbnail?id=1KPrkVXTU_vEVyVvzl0awC7a_toV0neGw&sz=w640',
   [APENAS_UM_SHOW_CATEGORY_ID]: APENAS_UM_SHOW_CATALOG_COVER,
   [THE_LOUD_HOUSE_CATEGORY_ID]: 'https://drive.google.com/thumbnail?id=1LlStXUl0cffPigeOMIqqORUQ25o3CmDH&sz=w640',
@@ -2871,6 +3102,7 @@ const CATEGORY_COVER_IMAGES: Record<string, string> = {
 };
 
 const SERIES_HERO_IMAGES: Record<string, string> = {
+  [DC_SUPER_HERO_GIRLS_CATEGORY_ID]: 'https://drive.google.com/thumbnail?id=1s9asHSQbKzg8qiKPVNiYNkdDvsE0PzdT&sz=w640',
   [HORA_DE_AVENTURA_CATEGORY_ID]: 'https://drive.google.com/thumbnail?id=14XejfYuvQdDACtjqQoBqTtysOVHqdhO8&sz=w640',
   [APENAS_UM_SHOW_CATEGORY_ID]: APENAS_UM_SHOW_HERO_COVER,
   [THE_LOUD_HOUSE_CATEGORY_ID]: 'https://drive.google.com/thumbnail?id=158ZY_IhNNfsuHDSxluxRwYt1Eem6oPZN&sz=w640',
@@ -2892,6 +3124,7 @@ const SERIES_HERO_IMAGES: Record<string, string> = {
 };
 
 const CATEGORY_LOGOS: Record<string, string> = {
+  [DC_SUPER_HERO_GIRLS_CATEGORY_ID]: 'https://thumb.wikimedia.org/wikipedia/commons/thumb/7/74/Dc_superhero_girls_logo.png/330px-Dc_superhero_girls_logo.png?utm_source=zgh.wikipedia.org&utm_campaign=index&utm_content=thumbnail',
   [HORA_DE_AVENTURA_CATEGORY_ID]: 'https://drive.google.com/thumbnail?id=1gI4MxCC9NYm7MVwp4PJ9Q_HpC-5kaITh&sz=w480',
   [APENAS_UM_SHOW_CATEGORY_ID]: APENAS_UM_SHOW_LOGO,
   [THE_LOUD_HOUSE_CATEGORY_ID]: 'https://drive.google.com/thumbnail?id=1Ul6m_ypJeKNha9jcH1WpT91AcJ-n4435&sz=w480',
@@ -2912,7 +3145,14 @@ const CATEGORY_LOGOS: Record<string, string> = {
   [TURMA_DA_MONICA_CATEGORY_ID]: 'https://drive.google.com/thumbnail?id=1unQbqtLRoS4UzhfTsPjEECvz69MgPkf6&sz=w480',
 };
 
+const getLogoImageUrl = (url?: string) => {
+  return url;
+};
+
 const SERIES_DESCRIPTIONS: Record<string, string> = {
+  [ZICA_CATEGORY_ID]: 'Zica é uma garota de 14 anos criativa, alternativa e cheia de atitude que se sente em preto e branco em um mundo colorido. Entre os dramas da escola, conflitos familiares e a busca por sua própria identidade, ela encontra na música e no grafite sua principal forma de expressão — contando com os amigos de banda Gui e Batata e com os conselhos inusitados de seus três camaleões de estimação.',
+  [HORA_DE_AVENTURA_CATEGORY_ID]: 'Finn, um garoto humano aventureiro, e Jake, seu melhor amigo e cão mágico capaz de esticar e mudar de forma, percorrem a mística Terra de Ooo em busca de missões heroicas. Entre salvar a Princesa Jujuba dos planos do Rei Gelado e explorar masmorras perigosas ao lado de figuras como a vampira Marceline e o videogame vivo BMO, a dupla transforma cada dia em uma aventura imprevisível.',
+  [DC_SUPER_HERO_GIRLS_CATEGORY_ID]: 'Na Escola Secundária de Metrópolis, seis adolescentes extraordinárias tentam lidar com provas, amizades e crushes enquanto escondem um grande segredo: elas são as maiores defensoras da cidade. Juntas, Mulher-Maravilha, Supergirl, Batgirl, Bumblebee, Zatanna e Lanterna Verde unem suas forças e personalidades opostas para enfrentar supervilões e salvar o dia antes que o sinal da escola toque.',
   [GUMBALL_CHRONICLES_CATEGORY_ID]: 'Em As Crônicas de Gumball, a família Watterson e os moradores de Elmore se reúnem em oito episódios especiais que misturam cenas inéditas com os momentos mais hilários e absurdos das seis primeiras temporadas de O Incrível Mundo de Gumball. De mistérios assombrados e campanhas para presidente da escola até a árvore genealógica maluca dos Watterson, cada capítulo transforma lembranças clássicas em uma nova confusão.',
   [STRANGE_GUMBALL_CATEGORY_ID]: 'A família Watterson está de volta em O Mundo Maravilhosamente Estranho de Gumball! Na bizarra cidade de Elmore, onde a lógica nunca faz sentido, o gato azul Gumball e seu irmão peixe-dourado Darwin arrastam a irmã Anais, os pais Nicole e Richard e toda a vizinhança para confusões inéditas — desde enfrentar um império maligno de fast-food e uma inteligência artificial apaixonada até tentar impedir João Banana de usar calças.',
   [UNDER_UNDERGROUNDS_CATEGORY_ID]: 'Depois de ser expulso de sua banda por não ser considerado "descolado" o bastante, o guitarrista Heitor Villa-Lobos acaba caindo acidentalmente em um bueiro em obras e vai parar no Mundo Underground. Nesse universo subterrâneo habitado por criaturas mutantes peculiares, ele é acolhido por Layla, Bob e Lud, tornando-se o novo guitarrista da banda Os Under-Undergrounds enquanto busca um jeito de voltar para casa.',
@@ -2941,6 +3181,8 @@ const GUMBALL_CATEGORY_ID = 'O Incrível Mundo de Gumball';
 const GUMBALL_SEASON_2_ID = 'O Incrível Mundo de Gumball - Temporada 2';
 const DIGITAL_CIRCUS_CATEGORY_ID = 'O Incrível Circo Digital';
 const SERIES_IMDB_INFO: Record<string, string> = {
+  [HORA_DE_AVENTURA_CATEGORY_ID]: '8.7',
+  [DC_SUPER_HERO_GIRLS_CATEGORY_ID]: '7.3',
   [MUNDO_TORAJO_CATEGORY_ID]: '8.6',
   [TURMA_BATATINHA_CATEGORY_ID]: '8.1',
   [TURMA_BATATINHA_CONFLICTS_CATEGORY_ID]: '8.1',
@@ -3102,13 +3344,88 @@ const parseYouTubePlaylistXml = (xml: string) => {
 const isTvEpisodeAllowed = (video: Video) => {
   const excludedSeriesIds = [
     TURMA_DA_MONICA_CATEGORY_ID,
-    ZICA_CATEGORY_ID,
     THE_LOUD_HOUSE_CATEGORY_ID,
   ];
   if (!video.subcategoryId || !video.videoUrl || /^trailer\b/i.test(video.title.trim())) return false;
   if (excludedSeriesIds.includes(video.categoryId)) return false;
 
   return true;
+};
+
+const LiveChannelPreview = ({ channel, onOpen }: { channel: Video; onOpen: (video: Video) => void }) => {
+  const videoRef = useRef<HTMLVideoElement | null>(null);
+  const [previewReady, setPreviewReady] = useState(false);
+  const [previewFailed, setPreviewFailed] = useState(false);
+
+  useEffect(() => {
+    const element = videoRef.current;
+    if (!element) return;
+
+    let hls: Hls | null = null;
+    const startPlayback = () => {
+      element.play().then(() => setPreviewReady(true)).catch(() => setPreviewFailed(true));
+    };
+
+    if (/\.m3u8(?:[?#]|$)/i.test(channel.videoUrl) && Hls.isSupported()) {
+      hls = new Hls({ enableWorker: true, liveDurationInfinity: true, maxBufferLength: 8 });
+      hls.loadSource(channel.videoUrl);
+      hls.attachMedia(element);
+      hls.on(Hls.Events.MANIFEST_PARSED, startPlayback);
+      hls.on(Hls.Events.ERROR, (_event, data) => {
+        if (data.fatal) setPreviewFailed(true);
+      });
+    } else {
+      element.src = channel.videoUrl;
+      element.load();
+      startPlayback();
+    }
+
+    return () => {
+      hls?.destroy();
+      element.pause();
+      element.removeAttribute('src');
+      element.load();
+    };
+  }, [channel.videoUrl]);
+
+  return (
+    <section className="mb-8 overflow-hidden rounded-3xl border border-border bg-card shadow-lg">
+      <div className="relative aspect-video overflow-hidden bg-black">
+        <video
+          ref={videoRef}
+          muted
+          autoPlay
+          playsInline
+          preload="none"
+          aria-label={`Prévia ao vivo de ${channel.title}`}
+          className="h-full w-full object-contain"
+          onLoadedData={() => setPreviewReady(true)}
+          onError={() => setPreviewFailed(true)}
+        />
+        {!previewReady && (
+          <div className="absolute inset-0 flex items-center justify-center bg-slate-950/80 text-sm text-white/80">
+            {previewFailed ? 'Prévia indisponível' : 'Conectando à transmissão ao vivo…'}
+          </div>
+        )}
+        <span className="absolute left-4 top-4 inline-flex items-center gap-2 rounded-full bg-red-600 px-3 py-1.5 text-xs font-bold tracking-wide text-white shadow-lg">
+          <span className="h-2 w-2 animate-pulse rounded-full bg-white" /> AO VIVO
+        </span>
+      </div>
+      <div className="flex flex-col gap-4 p-5 sm:flex-row sm:items-center sm:justify-between md:px-7">
+        <div>
+          <h3 className="text-xl font-bold text-foreground md:text-2xl">{channel.title} ao vivo</h3>
+          <p className="mt-1 text-sm text-muted-foreground">{channel.realChannelCountry}</p>
+        </div>
+        <button
+          type="button"
+          onClick={() => onOpen(channel)}
+          className="shrink-0 rounded-full bg-primary px-6 py-3 font-semibold text-primary-foreground shadow transition hover:opacity-90 focus:outline-none focus:ring-2 focus:ring-primary"
+        >
+          Ver canal
+        </button>
+      </div>
+    </section>
+  );
 };
 
 const Index = () => {
@@ -3152,6 +3469,10 @@ const Index = () => {
   }>>({});
 
   const topCategories = CATEGORIES.filter(c => !c.parentId && !HIDDEN_CATALOG_CATEGORY_IDS.has(c.id));
+  const searchableCategories = [
+    ...topCategories.filter(category => category.id !== ZICA_CATEGORY_ID),
+    ...(CATEGORIES.find(category => category.id === ZICA_CATEGORY_ID) ? [CATEGORIES.find(category => category.id === ZICA_CATEGORY_ID)!] : []),
+  ];
   const groupedTvChannels = [
     {
       id: 'gumball-channel',
@@ -3253,28 +3574,15 @@ const Index = () => {
     selectedVideo?.subcategoryId &&
       seriesVideos[seriesVideos.length - 1]?.id === selectedVideo.id,
   );
-  const availableOtherSeries = isFinalEpisodeOfSeries
-    ? topCategories.filter(category =>
-        category.id !== selectedVideo?.categoryId &&
-        mockVideos.some(video => video.categoryId === category.id && video.subcategoryId),
-      )
+  const recommendedSeries = isFinalEpisodeOfSeries
+    ? Object.entries(SERIES_TRAILERS).flatMap(([categoryId, trailerVideo]) => {
+        if (categoryId === selectedVideo?.categoryId) return [];
+        const category = CATEGORIES.find(item => item.id === categoryId);
+        const firstEpisode = getOrderedSeriesPlaylist(categoryId)[0];
+        if (!category || !firstEpisode) return [];
+        return [{ name: category.name, video: firstEpisode, trailerVideo }];
+      })
     : [];
-  const recommendedSeriesCategory =
-    availableOtherSeries.find(category => category.id === GUMBALL_CATEGORY_ID) ??
-    availableOtherSeries[0];
-  const recommendedSeriesVideo = recommendedSeriesCategory
-    ? mockVideos.find(
-        video => video.categoryId === recommendedSeriesCategory.id && video.subcategoryId,
-      )
-    : undefined;
-  const recommendedSeries =
-    recommendedSeriesCategory && recommendedSeriesVideo
-      ? {
-          name: recommendedSeriesCategory.name,
-          video: recommendedSeriesVideo,
-          trailerVideo: SERIES_TRAILERS[recommendedSeriesCategory.id],
-        }
-      : undefined;
 
   const getCoverForCategoryOrSubcategory = (id: string) => {
     if (CATEGORY_COVER_IMAGES[id]) return CATEGORY_COVER_IMAGES[id];
@@ -3294,6 +3602,10 @@ const Index = () => {
     }
     setSelectedVideo(video);
   };
+
+  const renderLiveChannelCard = (channel: Video) => (
+    <LiveChannelPreview key={channel.id} channel={channel} onOpen={handleVideoSelect} />
+  );
 
   const createRandomTvPlaylist = (channelCategoryIds: string[], avoidVideoId?: string) => {
     const shuffle = <T,>(items: T[]) => {
@@ -3394,27 +3706,43 @@ const Index = () => {
       episodes.push(...reruns);
     }
 
-    const keepGumballPairsTogether = (schedule: Video[]) => {
-      const pairs = [
-        ['As Origens', 'As Origens Parte 2'],
-        ['O Desastre', 'A Reprise'],
+    const keepRequestedPairsTogether = (schedule: Video[]) => {
+      const pairs: Array<{ categoryId: string; first: (episode: Video) => boolean; second: (episode: Video) => boolean }> = [
+        {
+          categoryId: GUMBALL_CATEGORY_ID,
+          first: episode => episode.title === 'As Origens',
+          second: episode => episode.title === 'As Origens Parte 2',
+        },
+        {
+          categoryId: GUMBALL_CATEGORY_ID,
+          first: episode => episode.title === 'O Desastre',
+          second: episode => episode.title === 'A Reprise',
+        },
+        {
+          categoryId: MUNDO_TORAJO_CATEGORY_ID,
+          first: episode => episode.subcategoryId === MUNDO_TORAJO_SEASON_4_ID && episode.id === 'yt-mundo-torajo-s04-0Mts-P4yuyA',
+          second: episode => episode.subcategoryId === MUNDO_TORAJO_SEASON_4_ID && episode.id === 'yt-mundo-torajo-s04--Z9ewLhb5CA',
+        },
+        {
+          categoryId: TURMA_BATATINHA_CATEGORY_ID,
+          first: episode => episode.id === 'yt-turma-batatinha-s3e08',
+          second: episode => episode.id === 'yt-turma-batatinha-s3e09',
+        },
       ];
 
       let nextSchedule = [...schedule];
-      for (const [firstTitle, secondTitle] of pairs) {
+      for (const pair of pairs) {
+        const isPairMember = (episode: Video) => pair.first(episode) || pair.second(episode);
         const pairIndexes = nextSchedule
           .map((episode, index) => ({ episode, index }))
-          .filter(({ episode }) =>
-            episode.categoryId === GUMBALL_CATEGORY_ID &&
-            (episode.title === firstTitle || episode.title === secondTitle),
-          );
+          .filter(({ episode }) => episode.categoryId === pair.categoryId && isPairMember(episode));
         if (pairIndexes.length === 0) continue;
 
         const firstEpisodes = pairIndexes
-          .filter(({ episode }) => episode.title === firstTitle)
+          .filter(({ episode }) => pair.first(episode))
           .map(({ episode }) => episode);
         const secondEpisodes = pairIndexes
-          .filter(({ episode }) => episode.title === secondTitle)
+          .filter(({ episode }) => pair.second(episode))
           .map(({ episode }) => episode);
         const pairedEpisodes = [];
         for (let index = 0; index < Math.min(firstEpisodes.length, secondEpisodes.length); index += 1) {
@@ -3425,18 +3753,47 @@ const Index = () => {
         const insertionIndex = pairIndexes[0].index;
         const pairIds = new Set(pairedEpisodes.map(episode => episode.id));
         const remainingSchedule = nextSchedule.filter(episode =>
-          !(
-            episode.categoryId === GUMBALL_CATEGORY_ID &&
-            (episode.title === firstTitle || episode.title === secondTitle)
-          ) || !pairIds.has(episode.id),
+          !(episode.categoryId === pair.categoryId && isPairMember(episode)) || !pairIds.has(episode.id),
         );
         remainingSchedule.splice(insertionIndex, 0, ...pairedEpisodes);
         nextSchedule = remainingSchedule;
       }
+
+      // Keep every DC Super Hero Girls multi-part story together, in part order.
+      // This handles two-, three-, and four-part stories without hard-coding episode numbers.
+      const dcPartGroups = new Map<string, Map<number, Video[]>>();
+      for (const episode of nextSchedule) {
+        if (episode.categoryId !== DC_SUPER_HERO_GIRLS_CATEGORY_ID) continue;
+        const match = episode.title.match(/^(.*?)\s*\(Parte\s*(\d+)\)$/i);
+        if (!match) continue;
+        const baseTitle = match[1].trim();
+        const partNumber = Number(match[2]);
+        const parts = dcPartGroups.get(baseTitle) ?? new Map<number, Video[]>();
+        const occurrences = parts.get(partNumber) ?? [];
+        occurrences.push(episode);
+        parts.set(partNumber, occurrences);
+        dcPartGroups.set(baseTitle, parts);
+      }
+
+      for (const parts of dcPartGroups.values()) {
+        const orderedPartNumbers = [...parts.keys()].sort((left, right) => left - right);
+        if (orderedPartNumbers.length < 2) continue;
+        const groupedOccurrences: Video[][] = [];
+        const occurrenceCount = Math.min(...orderedPartNumbers.map(part => parts.get(part)?.length ?? 0));
+        for (let occurrence = 0; occurrence < occurrenceCount; occurrence += 1) {
+          groupedOccurrences.push(orderedPartNumbers.map(part => parts.get(part)![occurrence]));
+        }
+        const groupedVideos = groupedOccurrences.flat();
+        if (groupedVideos.length === 0) continue;
+        const groupedReferences = new Set(groupedVideos);
+        const firstIndex = nextSchedule.findIndex(episode => groupedReferences.has(episode));
+        nextSchedule = nextSchedule.filter(episode => !groupedReferences.has(episode));
+        nextSchedule.splice(firstIndex, 0, ...groupedVideos);
+      }
       return nextSchedule;
     };
 
-    let scheduledEpisodes = keepGumballPairsTogether(episodes);
+    let scheduledEpisodes = keepRequestedPairsTogether(episodes);
 
     // Keep a long, varied schedule while staying within the available catalog.
     const targetEpisodeCount = 200 + Math.floor(Math.random() * 101);
@@ -3735,6 +4092,13 @@ const Index = () => {
               nextEpisode={hasNextEpisode ? activePlaylist[selectedVideoIndex + 1] : undefined}
               seriesSeasons={seriesSeasons}
               recommendedSeries={recommendedSeries}
+              realChannelOptions={REAL_TV_CHANNELS}
+              onRealChannelSelect={channel => setSelectedVideo(channel)}
+              onRealChannelVariantSelect={(country, videoUrl) => setSelectedVideo(current => current ? {
+                ...current,
+                realChannelCountry: country,
+                videoUrl,
+              } : current)}
               onEnded={handleVideoEnded}
             />
           </div>
@@ -3763,6 +4127,7 @@ const Index = () => {
                         ← Voltar para o catálogo
                       </button>
                       <h2 className="mb-6 text-2xl font-bold">Séries do Cartoon Network</h2>
+                      {REAL_TV_CHANNELS.filter(channel => channel.id === 'real-channel-cartoon-network-brasil').map(renderLiveChannelCard)}
                       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
                         {CARTOON_NETWORK_SERIES
                           .filter(series => !HIDDEN_CATALOG_CATEGORY_IDS.has(series.id))
@@ -3791,7 +4156,7 @@ const Index = () => {
                                     <img
                                       loading="lazy"
                                       decoding="async"
-                                      src={CATEGORY_LOGOS[series.id]}
+                                      src={getLogoImageUrl(CATEGORY_LOGOS[series.id])}
                                       alt={series.name}
                                       className="h-auto max-h-10 max-w-48 object-contain object-left"
                                     onError={(event) => { event.currentTarget.onerror = null; event.currentTarget.src = `${import.meta.env.BASE_URL}cover-fallback.svg`; }} />
@@ -3815,9 +4180,9 @@ const Index = () => {
                         ← Voltar para o catálogo
                       </button>
                       <h2 className="mb-6 text-2xl font-bold">Séries da Nickelodeon</h2>
+                      {REAL_TV_CHANNELS.filter(channel => channel.id === 'real-channel-nickelodeon-brasil' || channel.id === 'real-channel-nick-jr-latino-espanol').map(renderLiveChannelCard)}
                       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-                        {!HIDDEN_CATALOG_CATEGORY_IDS.has(ZICA_CATEGORY_ID) && (
-                          <button
+                        <button
                             onClick={() => handleCategorySelect(ZICA_CATEGORY_ID)}
                             className="group text-left"
                           >
@@ -3837,7 +4202,7 @@ const Index = () => {
                                   <img
                                     loading="lazy"
                                     decoding="async"
-                                    src={CATEGORY_LOGOS[ZICA_CATEGORY_ID]}
+                                    src={getLogoImageUrl(CATEGORY_LOGOS[ZICA_CATEGORY_ID])}
                                     alt={ZICA_CATEGORY_ID}
                                     className="h-auto max-h-10 max-w-48 object-contain object-left"
                                   onError={(event) => { event.currentTarget.onerror = null; event.currentTarget.src = `${import.meta.env.BASE_URL}cover-fallback.svg`; }} />
@@ -3846,7 +4211,6 @@ const Index = () => {
                               <p className="mt-2 text-sm text-gray-600 dark:text-gray-300">26 episódios</p>
                             </div>
                           </button>
-                        )}
                         <button
                           onClick={() => handleCategorySelect(UNDER_UNDERGROUNDS_CATEGORY_ID)}
                           className="group text-left"
@@ -3866,7 +4230,7 @@ const Index = () => {
                               <img
                                 loading="lazy"
                                 decoding="async"
-                                src={CATEGORY_LOGOS[UNDER_UNDERGROUNDS_CATEGORY_ID]}
+                                src={getLogoImageUrl(CATEGORY_LOGOS[UNDER_UNDERGROUNDS_CATEGORY_ID])}
                                 alt={UNDER_UNDERGROUNDS_CATEGORY_ID}
                                 className="h-auto max-h-10 max-w-48 object-contain object-left"
                               onError={(event) => { event.currentTarget.onerror = null; event.currentTarget.src = `${import.meta.env.BASE_URL}cover-fallback.svg`; }} />
@@ -3896,7 +4260,7 @@ const Index = () => {
                               <img
                                 loading="lazy"
                                 decoding="async"
-                                src={CATEGORY_LOGOS[UNDER_CHIBI_CATEGORY_ID]}
+                                src={getLogoImageUrl(CATEGORY_LOGOS[UNDER_CHIBI_CATEGORY_ID])}
                                 alt={UNDER_CHIBI_CATEGORY_ID}
                                 className="h-auto max-h-10 max-w-48 object-contain object-left"
                                 onError={(event) => { event.currentTarget.onerror = null; event.currentTarget.src = `${import.meta.env.BASE_URL}cover-fallback.svg`; }}
@@ -3928,7 +4292,7 @@ const Index = () => {
                               <img
                                 loading="lazy"
                                 decoding="async"
-                                src={CATEGORY_LOGOS[THE_LOUD_HOUSE_CATEGORY_ID]}
+                                src={getLogoImageUrl(CATEGORY_LOGOS[THE_LOUD_HOUSE_CATEGORY_ID])}
                                 alt={THE_LOUD_HOUSE_CATEGORY_ID}
                                 className="h-auto max-h-10 max-w-48 object-contain object-left"
                                 onError={(event) => { event.currentTarget.onerror = null; event.currentTarget.src = `${import.meta.env.BASE_URL}cover-fallback.svg`; }}
@@ -3970,7 +4334,7 @@ const Index = () => {
                                 <img
                                   loading="lazy"
                                   decoding="async"
-                                  src={CATEGORY_LOGOS[DIGITAL_CIRCUS_CATEGORY_ID]}
+                                  src={getLogoImageUrl(CATEGORY_LOGOS[DIGITAL_CIRCUS_CATEGORY_ID])}
                                   alt={DIGITAL_CIRCUS_CATEGORY_ID}
                                   className="h-auto max-h-10 max-w-48 object-contain object-left"
                                 onError={(event) => { event.currentTarget.onerror = null; event.currentTarget.src = `${import.meta.env.BASE_URL}cover-fallback.svg`; }} />
@@ -4000,7 +4364,7 @@ const Index = () => {
                               <img
                                 loading="lazy"
                                 decoding="async"
-                                src={CATEGORY_LOGOS[DIGITAL_CIRCUS_SIDESHOW_CATEGORY_ID]}
+                                src={getLogoImageUrl(CATEGORY_LOGOS[DIGITAL_CIRCUS_SIDESHOW_CATEGORY_ID])}
                                 alt={DIGITAL_CIRCUS_SIDESHOW_CATEGORY_ID}
                                 className="h-auto max-h-10 max-w-48 object-contain object-left"
                               onError={(event) => { event.currentTarget.onerror = null; event.currentTarget.src = `${import.meta.env.BASE_URL}cover-fallback.svg`; }} />
@@ -4029,7 +4393,7 @@ const Index = () => {
                               <img
                                 loading="lazy"
                                 decoding="async"
-                                src={CATEGORY_LOGOS[MURDER_DRONES_CATEGORY_ID]}
+                                src={getLogoImageUrl(CATEGORY_LOGOS[MURDER_DRONES_CATEGORY_ID])}
                                 alt={MURDER_DRONES_CATEGORY_ID}
                                 className="h-auto max-h-10 max-w-48 object-contain object-left"
                               onError={(event) => { event.currentTarget.onerror = null; event.currentTarget.src = `${import.meta.env.BASE_URL}cover-fallback.svg`; }} />
@@ -4050,7 +4414,7 @@ const Index = () => {
                           isFavorite={favorites.includes(featuredVideo.id)}
                           onToggleFavorite={() => toggleFavorite(featuredVideo.id)}
                           image={CATEGORY_COVER_IMAGES['O Incrível Circo Digital']}
-                          logo={CATEGORY_LOGOS['O Incrível Circo Digital']}
+                          logo={getLogoImageUrl(CATEGORY_LOGOS['O Incrível Circo Digital'])}
                         />
                       )}
                       <div className="px-4 pt-4 md:px-8">
@@ -4157,7 +4521,7 @@ const Index = () => {
                                         <img
                                           loading="lazy"
                                           decoding="async"
-                                          src={CATEGORY_LOGOS[cat.id]}
+                                          src={getLogoImageUrl(CATEGORY_LOGOS[cat.id])}
                                           alt={cat.name}
                                           className="h-auto max-h-10 max-w-48 object-contain object-left"
                                         onError={(event) => { event.currentTarget.onerror = null; event.currentTarget.src = `${import.meta.env.BASE_URL}cover-fallback.svg`; }} />
@@ -4202,7 +4566,7 @@ const Index = () => {
                           <img
                             loading="lazy"
                             decoding="async"
-                            src={CATEGORY_LOGOS[selectedCategoryId]}
+                            src={getLogoImageUrl(CATEGORY_LOGOS[selectedCategoryId])}
                             alt={CATEGORIES.find(c => c.id === selectedCategoryId)?.name ?? selectedCategoryId}
                             className="h-auto max-h-20 max-w-64 object-contain object-left"
                           onError={(event) => { event.currentTarget.onerror = null; event.currentTarget.src = `${import.meta.env.BASE_URL}cover-fallback.svg`; }} />
@@ -4241,9 +4605,15 @@ const Index = () => {
                                 </div>
                                 <div className="mt-4">
                                   <h3 className="text-xl font-semibold text-gray-900 dark:text-white">{sub.name}</h3>
-                                  <p className="mt-2 text-sm text-gray-600 dark:text-gray-300">
-                                    {videosCount} vídeos
-                                  </p>
+                                  {videosCount > 0 ? (
+                                    <p className="mt-2 text-sm text-gray-600 dark:text-gray-300">
+                                      {videosCount} episódio{videosCount === 1 ? '' : 's'}
+                                    </p>
+                                  ) : (
+                                    <span className="mt-3 inline-flex rounded-full border border-amber-400/60 bg-amber-100 px-4 py-2 text-lg font-extrabold uppercase tracking-wide text-amber-900 shadow-sm dark:bg-amber-400/15 dark:text-amber-300">
+                                      Em breve
+                                    </span>
+                                  )}
                                 </div>
                               </button>
                             );
@@ -4272,7 +4642,7 @@ const Index = () => {
                               <img
                                 loading="lazy"
                                 decoding="async"
-                                src={CATEGORY_LOGOS[selectedCategoryId]}
+                                src={getLogoImageUrl(CATEGORY_LOGOS[selectedCategoryId])}
                                 alt={CATEGORIES.find(c => c.id === selectedCategoryId)?.name ?? selectedCategoryId}
                                 className="mb-4 h-auto max-h-20 max-w-72 object-contain object-left"
                               onError={(event) => { event.currentTarget.onerror = null; event.currentTarget.src = `${import.meta.env.BASE_URL}cover-fallback.svg`; }} />
@@ -4315,11 +4685,17 @@ const Index = () => {
                               ? selectedSubcategory.name.split(' - ').slice(-1)[0]
                               : CATEGORIES.find(c => c.id === selectedCategoryId)?.name}
                           </h2>
-                          <p className="text-sm text-muted-foreground">
-                            {isMovieCategory
-                              ? 'Filme'
-                              : formatEpisodeAvailability(episodeVideos.length)}
-                          </p>
+                          {isMovieCategory ? (
+                            <p className="text-sm text-muted-foreground">Filme</p>
+                          ) : episodeVideos.length > 0 ? (
+                            <p className="text-sm text-muted-foreground">
+                              {formatEpisodeAvailability(episodeVideos.length)}
+                            </p>
+                          ) : (
+                            <p className="mt-3 inline-flex rounded-xl border border-amber-400/60 bg-amber-100 px-5 py-3 text-2xl font-extrabold uppercase tracking-wide text-amber-900 shadow-sm dark:bg-amber-400/15 dark:text-amber-300">
+                              Em breve
+                            </p>
+                          )}
                         </div>
                         {episodeVideos[0] && (
                           <button
@@ -4365,9 +4741,11 @@ const Index = () => {
                                       className="flex w-full items-center justify-between gap-5 whitespace-nowrap rounded-lg px-4 py-2 text-left text-white hover:bg-slate-700"
                                     >
                                       <span>{season.name.split(' - ').slice(-1)[0]}</span>
-                                      <span className={`text-xs ${seasonEpisodeCount === 0 ? 'text-slate-300' : 'text-emerald-300'}`}>
-                                        {seasonEpisodeCount === 0 ? 'Em breve' : 'Disponível'}
-                                      </span>
+                                      {seasonEpisodeCount === 0 && (
+                                        <span className="rounded-full bg-amber-400/15 px-2 py-1 text-xs font-bold uppercase tracking-wide text-amber-300">
+                                          Em breve
+                                        </span>
+                                      )}
                                     </button>
                                   );
                                 })}
@@ -4375,17 +4753,9 @@ const Index = () => {
                             )}
                           </div>
                         )}
-                        {selectedCategoryId === GUMBALL_CATEGORY_ID && (
+                        {SERIES_TRAILERS[selectedCategoryId] && (
                           <button
-                            onClick={() => handleVideoSelect(GUMBALL_TRAILER)}
-                            className="rounded-full bg-slate-700 px-5 py-3 text-white shadow hover:bg-slate-600 transition"
-                          >
-                            Ver trailer
-                          </button>
-                        )}
-                        {selectedCategoryId === ZICA_CATEGORY_ID && (
-                          <button
-                            onClick={() => handleVideoSelect(ZICA_TRAILER)}
+                            onClick={() => handleVideoSelect(SERIES_TRAILERS[selectedCategoryId])}
                             className="rounded-full bg-slate-700 px-5 py-3 text-white shadow hover:bg-slate-600 transition"
                           >
                             Ver trailer
@@ -4491,22 +4861,6 @@ const Index = () => {
                               )}
                             </DialogContent>
                           </Dialog>
-                        )}
-                        {selectedCategoryId === DIGITAL_CIRCUS_CATEGORY_ID && (
-                          <button
-                            onClick={() => handleVideoSelect(DIGITAL_CIRCUS_TRAILER)}
-                            className="rounded-full bg-slate-700 px-5 py-3 text-white shadow hover:bg-slate-600 transition"
-                          >
-                            Ver trailer
-                          </button>
-                        )}
-                        {selectedCategoryId === OSWALDO_CATEGORY_ID && (
-                          <button
-                            onClick={() => handleVideoSelect(OSWALDO_TRAILER)}
-                            className="rounded-full bg-slate-700 px-5 py-3 text-white shadow hover:bg-slate-600 transition"
-                          >
-                            Ver trailer
-                          </button>
                         )}
                       </div>
 
@@ -4998,7 +5352,9 @@ const Index = () => {
                       </button>
                     )}
                   </div>
-                  <div className="mt-8 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+                  <div className="mt-8">
+                    <h3 className="mb-3 text-xl font-semibold text-foreground">Canais StreamFlow</h3>
+                    <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
                     {tvChannels.map(channel => {
                       const channelEpisodeCount = mockVideos.filter(video =>
                         channel.categoryIds.includes(video.categoryId) && isTvEpisodeAllowed(video),
@@ -5021,6 +5377,23 @@ const Index = () => {
                         </button>
                       );
                     })}
+                    </div>
+                  </div>
+                  <div className="mt-8 border-t border-border pt-6">
+                    <h3 className="mb-3 text-xl font-semibold text-foreground">Canais reais</h3>
+                    <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+                      {REAL_TV_CHANNELS.map(channel => (
+                        <button
+                          key={channel.id}
+                          type="button"
+                          onClick={() => setSelectedVideo(channel)}
+                          className="rounded-2xl border border-border bg-background p-5 text-left transition hover:border-red-400 hover:shadow-md"
+                        >
+                          <span className="text-lg font-semibold text-foreground">{channel.title}</span>
+                          <span className="mt-2 block text-sm text-muted-foreground">{channel.realChannelCountry} - Assistir ao vivo</span>
+                        </button>
+                      ))}
+                    </div>
                   </div>
                   {tvPausedVideo && (
                     <div className="mt-8 flex flex-col gap-5 border-t border-border pt-6 sm:flex-row sm:items-center">
@@ -5056,10 +5429,12 @@ const Index = () => {
               {currentPage === 'search' && (
                 <SearchPage
                   videos={mockVideos.filter(isCatalogVideoVisible)}
-                  series={topCategories.map(category => ({
+                  series={searchableCategories.map(category => ({
                     id: category.id,
                     name: category.name,
-                    externalThumbnail: CATEGORY_COVER_IMAGES[category.id] ?? '',
+                    externalThumbnail: [HORA_DE_AVENTURA_CATEGORY_ID, DC_SUPER_HERO_GIRLS_CATEGORY_ID].includes(category.id)
+                      ? (CATEGORY_COVER_IMAGES[category.id] ?? '').replace('sz=w640', 'sz=w320')
+                      : CATEGORY_COVER_IMAGES[category.id] ?? '',
                     contentType: category.id === TURMA_DA_MONICA_CATEGORY_ID ? 'movie' : 'series',
                     imdbRating: SERIES_IMDB_INFO[category.id],
                   }))}

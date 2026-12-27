@@ -1,6 +1,6 @@
 
 import { Heart, Clock } from 'lucide-react';
-import { useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { getAgeRatingClassName, getFallbackThumbnailUrl } from '@/lib/utils';
 
 interface Video {
@@ -21,6 +21,65 @@ interface CategoryCarouselProps {
   favorites: string[];
   onToggleFavorite: (videoId: string) => void;
 }
+
+export const EpisodeFrame = ({ src }: { src: string }) => {
+  const containerRef = useRef<HTMLDivElement>(null);
+  const videoRef = useRef<HTMLVideoElement>(null);
+  const [shouldLoad, setShouldLoad] = useState(false);
+  const [frameReady, setFrameReady] = useState(false);
+
+  useEffect(() => {
+    const container = containerRef.current;
+    if (!container) return;
+    if (typeof IntersectionObserver === 'undefined') {
+      setShouldLoad(true);
+      return;
+    }
+
+    const observer = new IntersectionObserver(([entry]) => {
+      if (entry.isIntersecting) {
+        setShouldLoad(true);
+        observer.disconnect();
+      }
+    }, { rootMargin: '120px' });
+    observer.observe(container);
+    return () => observer.disconnect();
+  }, []);
+
+  useEffect(() => {
+    const video = videoRef.current;
+    if (!shouldLoad || !video || video.src) return;
+    video.src = src;
+    video.load();
+  }, [shouldLoad, src]);
+
+  return (
+    <div ref={containerRef} className="absolute inset-0 overflow-hidden bg-slate-950">
+      <video
+        ref={videoRef}
+        muted
+        playsInline
+        preload="none"
+        aria-hidden="true"
+        tabIndex={-1}
+        className={`absolute inset-0 h-full w-full object-cover ${frameReady ? 'opacity-100' : 'opacity-0'}`}
+        onLoadedMetadata={(event) => {
+          const video = event.currentTarget;
+          const hash = Array.from(src).reduce((value, character) => (value * 31 + character.charCodeAt(0)) >>> 0, 7);
+          const safeDuration = Number.isFinite(video.duration) ? video.duration : 60;
+          const latestFrameTime = Math.max(1, Math.min(45, safeDuration - 1));
+          const earliestFrameTime = Math.min(6, latestFrameTime);
+          const frameRange = Math.max(1, Math.floor(latestFrameTime - earliestFrameTime + 1));
+          video.currentTime = earliestFrameTime + (hash % frameRange);
+        }}
+        onSeeked={(event) => {
+          event.currentTarget.pause();
+          setFrameReady(true);
+        }}
+      />
+    </div>
+  );
+};
 
 export const CategoryCarousel = ({ 
   title, 
@@ -75,9 +134,7 @@ export const CategoryCarousel = ({
                   onError={(event) => {
                     event.currentTarget.onerror = null;
                     const nextSrc = getFallbackThumbnailUrl(event.currentTarget.src);
-                    if (nextSrc !== event.currentTarget.src) {
-                      event.currentTarget.src = nextSrc;
-                    }
+                    if (nextSrc !== event.currentTarget.src) event.currentTarget.src = nextSrc;
                   }}
                   className="absolute inset-0 h-full w-full object-cover"
                 />
