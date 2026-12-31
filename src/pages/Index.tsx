@@ -3231,6 +3231,28 @@ const OSWALDO_CATEGORY_ID = 'Oswaldo';
 const GUMBALL_CATEGORY_ID = 'O Incrível Mundo de Gumball';
 const GUMBALL_SEASON_2_ID = 'O Incrível Mundo de Gumball - Temporada 2';
 const DIGITAL_CIRCUS_CATEGORY_ID = 'O Incrível Circo Digital';
+const SERIES_GENRES: Record<string, string[]> = {
+  [ATTACK_ON_TITAN_CATEGORY_ID]: ['Ação', 'Aventura', 'Drama', 'Fantasia'],
+  [HORA_DE_AVENTURA_CATEGORY_ID]: ['Aventura', 'Comédia', 'Fantasia', 'Infantil'],
+  [APENAS_UM_SHOW_CATEGORY_ID]: ['Aventura', 'Comédia', 'Fantasia', 'Infantil'],
+  [THE_LOUD_HOUSE_CATEGORY_ID]: ['Comédia', 'Família', 'Infantil'],
+  [UNDER_CHIBI_CATEGORY_ID]: ['Aventura', 'Comédia', 'Infantil'],
+  [MURDER_DRONES_CATEGORY_ID]: ['Animação', 'Comédia', 'Ficção científica', 'Terror'],
+  [DIGITAL_CIRCUS_SIDESHOW_CATEGORY_ID]: ['Aventura', 'Comédia', 'Fantasia', 'Ficção científica'],
+  [DARWIN_YEARBOOK_CATEGORY_ID]: ['Animação', 'Comédia', 'Infantil'],
+  [UNDER_UNDERGROUNDS_CATEGORY_ID]: ['Aventura', 'Comédia', 'Fantasia'],
+  [TURMA_BATATINHA_CATEGORY_ID]: ['Comédia', 'Família', 'Infantil'],
+  [TURMA_BATATINHA_CONFLICTS_CATEGORY_ID]: ['Comédia', 'Drama', 'Família'],
+  [MUNDO_TORAJO_CATEGORY_ID]: ['Aventura', 'Comédia', 'Infantil'],
+  [OSWALDO_CATEGORY_ID]: ['Aventura', 'Comédia', 'Infantil'],
+  [DC_SUPER_HERO_GIRLS_CATEGORY_ID]: ['Ação', 'Aventura', 'Comédia', 'Infantil', 'Super-heróis'],
+  [DIGITAL_CIRCUS_CATEGORY_ID]: ['Aventura', 'Comédia', 'Fantasia', 'Ficção científica'],
+  [TURMA_DA_MONICA_CATEGORY_ID]: ['Aventura', 'Comédia', 'Família', 'Infantil'],
+  [ZICA_CATEGORY_ID]: ['Adolescente', 'Drama', 'Música'],
+  [GUMBALL_CATEGORY_ID]: ['Aventura', 'Comédia', 'Fantasia', 'Infantil'],
+  [GUMBALL_CHRONICLES_CATEGORY_ID]: ['Aventura', 'Comédia', 'Infantil'],
+  [STRANGE_GUMBALL_CATEGORY_ID]: ['Aventura', 'Comédia', 'Fantasia', 'Infantil'],
+};
 const SERIES_IMDB_INFO: Record<string, string> = {
   [ATTACK_ON_TITAN_CATEGORY_ID]: '9.1',
   [HORA_DE_AVENTURA_CATEGORY_ID]: '8.7',
@@ -4703,6 +4725,19 @@ const Index = () => {
                               <p className="text-sm leading-relaxed text-muted-foreground md:text-base">
                                 {SERIES_DESCRIPTIONS[selectedCategoryId]}
                               </p>
+                            )}
+                            {SERIES_GENRES[selectedCategoryId]?.length > 0 && (
+                              <div className="mt-4 flex flex-wrap items-center gap-2" aria-label="Gêneros da série">
+                                <span className="mr-1 text-xs font-semibold uppercase tracking-wide text-muted-foreground">Gêneros</span>
+                                {SERIES_GENRES[selectedCategoryId]?.map(genre => (
+                                  <span
+                                    key={genre}
+                                    className="rounded-full border border-border bg-muted px-3 py-1 text-xs font-medium text-foreground"
+                                  >
+                                    {genre}
+                                  </span>
+                                ))}
+                              </div>
                             )}
                             {SERIES_RELEASE_YEARS[selectedCategoryId] && (
                               <p className="mt-3 text-sm text-muted-foreground">
