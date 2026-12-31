@@ -3578,22 +3578,30 @@ const Index = () => {
   const justReleasedItems = UPCOMING_CATALOG_ITEMS
     .filter(item => item.releaseDate && Number.isFinite(Date.parse(item.releaseDate)) && Date.parse(item.releaseDate) <= Date.now())
     .sort((a, b) => Date.parse(b.releaseDate!) - Date.parse(a.releaseDate!))
-    .map(item => ({ id: item.targetId ?? item.id, name: item.title, cover: item.cover }));
+    .map(item => {
+      const targetCategory = CATEGORIES.find(category => category.id === item.targetId);
+      const targetVideo = mockVideos.find(video => video.id === item.targetId);
+      const seriesId = targetCategory?.parentId ?? targetVideo?.categoryId ?? targetCategory?.id;
+      const seriesCategory = seriesId ? CATEGORIES.find(category => category.id === seriesId) : undefined;
+      return {
+        id: seriesCategory?.id ?? item.targetId ?? item.id,
+        name: seriesCategory?.name ?? item.title,
+        cover: (seriesCategory && CATEGORY_COVER_IMAGES[seriesCategory.id]) ?? item.cover,
+      };
+    });
   const existingNoveltyItems = CATEGORIES
     .filter(category => !HIDDEN_CATALOG_CATEGORY_IDS.has(category.id))
     .filter(category => mockVideos.some(video => category.parentId
       ? video.subcategoryId === category.id
       : video.categoryId === category.id))
     .map(category => {
-      const parentName = category.parentId
-        ? CATEGORIES.find(parent => parent.id === category.parentId)?.name ?? category.parentId
-        : null;
-      const seasonName = category.name.split(' - ').slice(-1)[0];
+      const seriesCategory = category.parentId
+        ? CATEGORIES.find(parent => parent.id === category.parentId) ?? category
+        : category;
       return {
-        id: category.id,
-        name: parentName ? `${parentName} — ${seasonName}` : category.name,
-        cover: CATEGORY_COVER_IMAGES[category.id]
-          ?? (category.parentId ? CATEGORY_COVER_IMAGES[category.parentId] : undefined)
+        id: seriesCategory.id,
+        name: seriesCategory.name,
+        cover: CATEGORY_COVER_IMAGES[seriesCategory.id]
           ?? `${import.meta.env.BASE_URL}cover-fallback.svg`,
       };
     });
