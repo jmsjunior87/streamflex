@@ -48,7 +48,7 @@ export const SeriesGenreCarousel = ({ title, items, onSelect }: SeriesGenreCarou
               type="button"
               onClick={() => onSelect(item.id)}
               aria-label={`Abrir ${item.name}`}
-              className="group w-44 flex-none snap-start overflow-hidden rounded-2xl border border-border bg-card text-left shadow-sm transition hover:-translate-y-1 hover:border-primary hover:shadow-lg sm:w-52 md:w-60"
+              className="group w-[280px] flex-none snap-start overflow-hidden rounded-2xl border border-border bg-card text-left shadow-sm transition hover:-translate-y-1 hover:border-primary hover:shadow-lg sm:w-[340px] lg:w-[400px]"
             >
               <div className="relative aspect-video overflow-hidden bg-muted">
                 <img
@@ -56,16 +56,15 @@ export const SeriesGenreCarousel = ({ title, items, onSelect }: SeriesGenreCarou
                   decoding="async"
                   src={item.cover}
                   alt=""
-                  className="h-full w-full object-cover transition duration-300 group-hover:scale-105"
+                  className="h-full w-full object-contain transition duration-300 group-hover:scale-105"
                   onError={event => {
                     event.currentTarget.onerror = null;
                     event.currentTarget.src = `${import.meta.env.BASE_URL}cover-fallback.svg`;
                   }}
                 />
-                <div className="absolute inset-0 bg-gradient-to-t from-black/65 via-transparent to-transparent" />
-                <span className="absolute inset-x-3 bottom-2 line-clamp-2 text-sm font-semibold text-white md:text-base">
-                  {item.name}
-                </span>
+              </div>
+              <div className="p-3">
+                <span className="line-clamp-2 text-sm font-semibold text-foreground md:text-base">{item.name}</span>
               </div>
             </button>
           ))}
