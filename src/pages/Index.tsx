@@ -3232,27 +3232,31 @@ const GUMBALL_CATEGORY_ID = 'O Incrível Mundo de Gumball';
 const GUMBALL_SEASON_2_ID = 'O Incrível Mundo de Gumball - Temporada 2';
 const DIGITAL_CIRCUS_CATEGORY_ID = 'O Incrível Circo Digital';
 const SERIES_GENRES: Record<string, string[]> = {
-  [ATTACK_ON_TITAN_CATEGORY_ID]: ['Anime', 'Ação', 'Aventura', 'Drama', 'Fantasia'],
-  [HORA_DE_AVENTURA_CATEGORY_ID]: ['Aventura', 'Comédia', 'Fantasia', 'Infantil'],
-  [APENAS_UM_SHOW_CATEGORY_ID]: ['Aventura', 'Comédia', 'Fantasia', 'Infantil'],
-  [THE_LOUD_HOUSE_CATEGORY_ID]: ['Comédia', 'Família', 'Infantil'],
-  [UNDER_CHIBI_CATEGORY_ID]: ['Aventura', 'Comédia', 'Infantil'],
-  [MURDER_DRONES_CATEGORY_ID]: ['Animação', 'Comédia', 'Ficção científica', 'Terror'],
+  [ATTACK_ON_TITAN_CATEGORY_ID]: ['Anime', 'Ação', 'Aventura', 'Drama', 'Fantasia', 'Violência'],
+  [HORA_DE_AVENTURA_CATEGORY_ID]: ['Aventura', 'Comédia', 'Fantasia', 'Infantil', 'Para família'],
+  [APENAS_UM_SHOW_CATEGORY_ID]: ['Aventura', 'Comédia', 'Fantasia', 'Infantil', 'Para família'],
+  [THE_LOUD_HOUSE_CATEGORY_ID]: ['Comédia', 'Infantil', 'Para família'],
+  [UNDER_CHIBI_CATEGORY_ID]: ['Aventura', 'Comédia', 'Infantil', 'Para família'],
+  [MURDER_DRONES_CATEGORY_ID]: ['Animação', 'Comédia', 'Ficção científica', 'Terror', 'Violência'],
   [DIGITAL_CIRCUS_SIDESHOW_CATEGORY_ID]: ['Aventura', 'Comédia', 'Fantasia', 'Ficção científica'],
   [DARWIN_YEARBOOK_CATEGORY_ID]: ['Animação', 'Comédia', 'Infantil'],
   [UNDER_UNDERGROUNDS_CATEGORY_ID]: ['Aventura', 'Comédia', 'Fantasia'],
-  [TURMA_BATATINHA_CATEGORY_ID]: ['Comédia', 'Família', 'Infantil'],
-  [TURMA_BATATINHA_CONFLICTS_CATEGORY_ID]: ['Comédia', 'Drama', 'Família'],
-  [MUNDO_TORAJO_CATEGORY_ID]: ['Aventura', 'Comédia', 'Infantil'],
-  [OSWALDO_CATEGORY_ID]: ['Aventura', 'Comédia', 'Infantil'],
-  [DC_SUPER_HERO_GIRLS_CATEGORY_ID]: ['Ação', 'Aventura', 'Comédia', 'Infantil', 'Super-heróis'],
+  [TURMA_BATATINHA_CATEGORY_ID]: ['Comédia', 'Infantil', 'Para família'],
+  [TURMA_BATATINHA_CONFLICTS_CATEGORY_ID]: ['Comédia', 'Drama', 'Para família'],
+  [MUNDO_TORAJO_CATEGORY_ID]: ['Aventura', 'Comédia', 'Infantil', 'Para família'],
+  [OSWALDO_CATEGORY_ID]: ['Aventura', 'Comédia', 'Infantil', 'Para família'],
+  [DC_SUPER_HERO_GIRLS_CATEGORY_ID]: ['Ação', 'Aventura', 'Comédia', 'Infantil', 'Para família', 'Super-heróis'],
   [DIGITAL_CIRCUS_CATEGORY_ID]: ['Aventura', 'Comédia', 'Fantasia', 'Ficção científica'],
-  [TURMA_DA_MONICA_CATEGORY_ID]: ['Aventura', 'Comédia', 'Família', 'Infantil'],
+  [TURMA_DA_MONICA_CATEGORY_ID]: ['Aventura', 'Comédia', 'Infantil', 'Para família'],
   [ZICA_CATEGORY_ID]: ['Adolescente', 'Drama', 'Música'],
-  [GUMBALL_CATEGORY_ID]: ['Aventura', 'Comédia', 'Fantasia', 'Infantil'],
-  [GUMBALL_CHRONICLES_CATEGORY_ID]: ['Aventura', 'Comédia', 'Infantil'],
-  [STRANGE_GUMBALL_CATEGORY_ID]: ['Aventura', 'Comédia', 'Fantasia', 'Infantil'],
+  [GUMBALL_CATEGORY_ID]: ['Aventura', 'Comédia', 'Fantasia', 'Infantil', 'Para família'],
+  [GUMBALL_CHRONICLES_CATEGORY_ID]: ['Aventura', 'Comédia', 'Infantil', 'Para família'],
+  [STRANGE_GUMBALL_CATEGORY_ID]: ['Aventura', 'Comédia', 'Fantasia', 'Infantil', 'Para família'],
 };
+const CATALOG_GENRE_ORDER = [
+  'Para família', 'Infantil', 'Aventura', 'Comédia', 'Drama', 'Violência', 'Ação', 'Anime',
+  'Fantasia', 'Ficção científica', 'Mistério', 'Música', 'Super-heróis', 'Terror', 'Adolescente', 'Animação',
+];
 const SERIES_IMDB_INFO: Record<string, string> = {
   [ATTACK_ON_TITAN_CATEGORY_ID]: '9.1',
   [HORA_DE_AVENTURA_CATEGORY_ID]: '8.7',
@@ -3515,6 +3519,7 @@ const Index = () => {
   const [favorites, setFavorites] = useState<string[]>([]);
   const [searchQuery, setSearchQuery] = useState('');
   const [mockVideos, setMockVideos] = useState<Video[]>(initialMockVideos);
+  const [selectedCatalogGenre, setSelectedCatalogGenre] = useState<string | null>(null);
   const [selectedCategoryId, setSelectedCategoryId] = useState<string | null>(null);
   const [selectedSubcategoryId, setSelectedSubcategoryId] = useState<string | null>(null);
   const [isSeasonMenuOpen, setIsSeasonMenuOpen] = useState(false);
@@ -3543,6 +3548,12 @@ const Index = () => {
   }>>({});
 
   const topCategories = CATEGORIES.filter(c => !c.parentId && !HIDDEN_CATALOG_CATEGORY_IDS.has(c.id));
+  const visibleCatalogGenres = CATALOG_GENRE_ORDER.filter(genre =>
+    topCategories.some(category => SERIES_GENRES[category.id]?.includes(genre)),
+  );
+  const visibleTopCategories = selectedCatalogGenre
+    ? topCategories.filter(category => SERIES_GENRES[category.id]?.includes(selectedCatalogGenre))
+    : topCategories;
   const searchableCategories = [
     ...topCategories.filter(category => category.id !== ZICA_CATEGORY_ID),
     ...(CATEGORIES.find(category => category.id === ZICA_CATEGORY_ID) ? [CATEGORIES.find(category => category.id === ZICA_CATEGORY_ID)!] : []),
@@ -4556,11 +4567,45 @@ const Index = () => {
                           </button>
                         </div>
                       </div>
+                      <section className="px-4 pt-6 md:px-8" aria-labelledby="catalog-genres-heading">
+                        <h2 id="catalog-genres-heading" className="mb-3 text-xl font-bold">Explore por categoria</h2>
+                        <div className="flex flex-wrap gap-2" role="group" aria-label="Filtrar séries por categoria">
+                          <button
+                            type="button"
+                            aria-pressed={selectedCatalogGenre === null}
+                            onClick={() => setSelectedCatalogGenre(null)}
+                            className={`rounded-full border px-4 py-2 text-sm font-medium transition ${
+                              selectedCatalogGenre === null
+                                ? 'border-primary bg-primary text-primary-foreground'
+                                : 'border-border bg-card text-foreground hover:border-primary'
+                            }`}
+                          >
+                            Todas
+                          </button>
+                          {visibleCatalogGenres.map(genre => (
+                            <button
+                              key={genre}
+                              type="button"
+                              aria-pressed={selectedCatalogGenre === genre}
+                              onClick={() => setSelectedCatalogGenre(genre)}
+                              className={`rounded-full border px-4 py-2 text-sm font-medium transition ${
+                                selectedCatalogGenre === genre
+                                  ? 'border-primary bg-primary text-primary-foreground'
+                                  : 'border-border bg-card text-foreground hover:border-primary'
+                              }`}
+                            >
+                              {genre}
+                            </button>
+                          ))}
+                        </div>
+                      </section>
                       {topCategories.length > 0 ? (
                         <div className="px-4 md:px-8">
-                          <h2 className="text-2xl font-bold mb-4">Séries e filmes disponíveis</h2>
+                          <h2 className="text-2xl font-bold mb-4">
+                            {selectedCatalogGenre ? `Resultados: ${selectedCatalogGenre}` : 'Séries e filmes disponíveis'}
+                          </h2>
                           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-                            {topCategories.map(cat => {
+                            {visibleTopCategories.map(cat => {
                               const cover = getCoverForCategoryOrSubcategory(cat.id);
                               return (
                                 <button
