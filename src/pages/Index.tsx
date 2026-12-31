@@ -3550,11 +3550,31 @@ const Index = () => {
   }>>({});
 
   const topCategories = CATEGORIES.filter(c => !c.parentId && !HIDDEN_CATALOG_CATEGORY_IDS.has(c.id));
-  const upcomingCatalogItems = UPCOMING_CATALOG_ITEMS.filter(item => {
+  const upcomingCategoryItems: UpcomingCatalogItem[] = CATEGORIES
+    .filter(category => !HIDDEN_CATALOG_CATEGORY_IDS.has(category.id))
+    .filter(category => !mockVideos.some(video => category.parentId
+      ? video.subcategoryId === category.id
+      : video.categoryId === category.id))
+    .map(category => {
+      const parentName = category.parentId
+        ? CATEGORIES.find(parent => parent.id === category.parentId)?.name ?? category.parentId
+        : null;
+      const seasonName = category.name.split(' - ').slice(-1)[0];
+      return {
+        id: `category-${category.id}`,
+        title: parentName ? `${parentName} — ${seasonName}` : category.name,
+        type: parentName ? 'Temporada' : 'Série',
+        cover: CATEGORY_COVER_IMAGES[category.id]
+          ?? (category.parentId ? CATEGORY_COVER_IMAGES[category.parentId] : undefined)
+          ?? `${import.meta.env.BASE_URL}cover-fallback.svg`,
+      };
+    });
+  const manualUpcomingItems = UPCOMING_CATALOG_ITEMS.filter(item => {
     if (!item.releaseDate) return true;
     const releaseTime = Date.parse(item.releaseDate);
     return Number.isNaN(releaseTime) || releaseTime > Date.now();
   });
+  const upcomingCatalogItems = [...upcomingCategoryItems, ...manualUpcomingItems];
   const catalogGenreSections = CATALOG_GENRE_ORDER
     .map(genre => ({
       title: genre,
