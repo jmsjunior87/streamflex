@@ -24,6 +24,7 @@ export function getFallbackThumbnailUrl(url: string) {
 export function getAgeRatingClassName(ageRating: string) {
   if (ageRating === "10") return "bg-blue-500"
   if (ageRating === "12") return "bg-yellow-500"
+  if (ageRating === "16") return "bg-red-600"
   return ageRating === "14" ? "bg-orange-500" : "bg-green-500"
 }
 

@@ -2141,6 +2141,8 @@ export const VideoPlayer: React.FC<VideoPlayerProps> = ({
                 ? 'border-blue-300 bg-blue-600'
                 : video.ageRating === '12'
                   ? 'border-yellow-300 bg-yellow-600'
+                  : video.ageRating === '16'
+                    ? 'border-red-300 bg-red-600'
                   : video.ageRating === '14'
                     ? 'border-orange-300 bg-orange-600'
                     : 'border-green-300 bg-green-700'
