@@ -12,6 +12,7 @@ import {
 import { Header } from '@/components/Header';
 import { FeaturedBanner } from '@/components/FeaturedBanner';
 import { CategoryCarousel } from '@/components/CategoryCarousel';
+import { SeriesGenreCarousel } from '@/components/SeriesGenreCarousel';
 import { VideoPlayer, preloadYouTubeIframeApi } from '@/components/VideoPlayer';
 import { SearchPage } from '@/components/SearchPage';
 import { FavoritesPage } from '@/components/FavoritesPage';
@@ -3519,7 +3520,6 @@ const Index = () => {
   const [favorites, setFavorites] = useState<string[]>([]);
   const [searchQuery, setSearchQuery] = useState('');
   const [mockVideos, setMockVideos] = useState<Video[]>(initialMockVideos);
-  const [selectedCatalogGenre, setSelectedCatalogGenre] = useState<string | null>(null);
   const [selectedCategoryId, setSelectedCategoryId] = useState<string | null>(null);
   const [selectedSubcategoryId, setSelectedSubcategoryId] = useState<string | null>(null);
   const [isSeasonMenuOpen, setIsSeasonMenuOpen] = useState(false);
@@ -3548,12 +3548,12 @@ const Index = () => {
   }>>({});
 
   const topCategories = CATEGORIES.filter(c => !c.parentId && !HIDDEN_CATALOG_CATEGORY_IDS.has(c.id));
-  const visibleCatalogGenres = CATALOG_GENRE_ORDER.filter(genre =>
-    topCategories.some(category => SERIES_GENRES[category.id]?.includes(genre)),
-  );
-  const visibleTopCategories = selectedCatalogGenre
-    ? topCategories.filter(category => SERIES_GENRES[category.id]?.includes(selectedCatalogGenre))
-    : topCategories;
+  const catalogGenreSections = CATALOG_GENRE_ORDER
+    .map(genre => ({
+      title: genre,
+      categories: topCategories.filter(category => SERIES_GENRES[category.id]?.includes(genre)),
+    }))
+    .filter(section => section.categories.length > 0);
   const searchableCategories = [
     ...topCategories.filter(category => category.id !== ZICA_CATEGORY_ID),
     ...(CATEGORIES.find(category => category.id === ZICA_CATEGORY_ID) ? [CATEGORIES.find(category => category.id === ZICA_CATEGORY_ID)!] : []),
@@ -4567,103 +4567,20 @@ const Index = () => {
                           </button>
                         </div>
                       </div>
-                      <section className="px-4 pt-6 md:px-8" aria-labelledby="catalog-genres-heading">
-                        <h2 id="catalog-genres-heading" className="mb-3 text-xl font-bold">Explore por categoria</h2>
-                        <div className="flex flex-wrap gap-2" role="group" aria-label="Filtrar séries por categoria">
-                          <button
-                            type="button"
-                            aria-pressed={selectedCatalogGenre === null}
-                            onClick={() => setSelectedCatalogGenre(null)}
-                            className={`rounded-full border px-4 py-2 text-sm font-medium transition ${
-                              selectedCatalogGenre === null
-                                ? 'border-primary bg-primary text-primary-foreground'
-                                : 'border-border bg-card text-foreground hover:border-primary'
-                            }`}
-                          >
-                            Todas
-                          </button>
-                          {visibleCatalogGenres.map(genre => (
-                            <button
-                              key={genre}
-                              type="button"
-                              aria-pressed={selectedCatalogGenre === genre}
-                              onClick={() => setSelectedCatalogGenre(genre)}
-                              className={`rounded-full border px-4 py-2 text-sm font-medium transition ${
-                                selectedCatalogGenre === genre
-                                  ? 'border-primary bg-primary text-primary-foreground'
-                                  : 'border-border bg-card text-foreground hover:border-primary'
-                              }`}
-                            >
-                              {genre}
-                            </button>
+                      {catalogGenreSections.length > 0 ? (
+                        <div className="space-y-10 px-4 py-6 md:px-8">
+                          {catalogGenreSections.map(section => (
+                            <SeriesGenreCarousel
+                              key={section.title}
+                              title={section.title}
+                              items={section.categories.map(category => ({
+                                id: category.id,
+                                name: category.name,
+                                cover: getCoverForCategoryOrSubcategory(category.id),
+                              }))}
+                              onSelect={handleCategorySelect}
+                            />
                           ))}
-                        </div>
-                      </section>
-                      {topCategories.length > 0 ? (
-                        <div className="px-4 md:px-8">
-                          <h2 className="text-2xl font-bold mb-4">
-                            {selectedCatalogGenre ? `Resultados: ${selectedCatalogGenre}` : 'Séries e filmes disponíveis'}
-                          </h2>
-                          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-                            {visibleTopCategories.map(cat => {
-                              const cover = getCoverForCategoryOrSubcategory(cat.id);
-                              return (
-                                <button
-                                  key={cat.id}
-                                  onClick={() => handleCategorySelect(cat.id)}
-                                  className="group text-left"
-                                >
-                                  <div className="relative aspect-video rounded-3xl border border-gray-200 dark:border-slate-700 overflow-hidden bg-slate-100 dark:bg-slate-700 shadow-sm transition hover:border-blue-400 dark:hover:border-blue-500 hover:shadow-md">
-                                    {cover ? (
-                                      <img
-                                        loading="lazy"
-                                        decoding="async"
-                                        src={cover}
-                                        alt={cat.name}
-                                        onLoad={(event) => updateImageContainerAspectRatio(event.currentTarget)}
-                                        className="absolute inset-0 h-full w-full object-contain"
-                                      onError={(event) => { event.currentTarget.onerror = null; event.currentTarget.src = `${import.meta.env.BASE_URL}cover-fallback.svg`; }} />
-                                    ) : (
-                                      <div className="h-full flex items-center justify-center text-gray-400 dark:text-gray-500">
-                                        Sem capa
-                                      </div>
-                                    )}
-                                    {cat.id === TURMA_DA_MONICA_CATEGORY_ID && (
-                                      <span className="absolute bottom-3 left-3 rounded-full bg-black/65 px-3 py-1 text-sm font-medium text-white">
-                                        Filme
-                                      </span>
-                                    )}
-                                  </div>
-                                  <div className="mt-4">
-                                    <h3 className="text-xl font-semibold text-gray-900 dark:text-white">
-                                      {CATEGORY_LOGOS[cat.id] ? (
-                                        <img
-                                          loading="lazy"
-                                          decoding="async"
-                                          src={getLogoImageUrl(CATEGORY_LOGOS[cat.id])}
-                                          alt={cat.name}
-                                          className="h-auto max-h-10 max-w-48 object-contain object-left"
-                                        onError={(event) => { event.currentTarget.onerror = null; event.currentTarget.src = `${import.meta.env.BASE_URL}cover-fallback.svg`; }} />
-                                      ) : (
-                                        cat.name
-                                      )}
-                                    </h3>
-                                    <p className="mt-2 text-sm text-gray-600 dark:text-gray-300">
-                                      {cat.id === TURMA_DA_MONICA_CATEGORY_ID
-                                        ? 'Filme • Selecione para assistir.'
-                                        : 'Selecione essa série para ver as temporadas disponíveis.'}
-                                    </p>
-                                    {SERIES_IMDB_INFO[cat.id] && (
-                                      <ImdbRating
-                                        rating={SERIES_IMDB_INFO[cat.id]}
-                                        className="mt-3"
-                                      />
-                                    )}
-                                  </div>
-                                </button>
-                              );
-                            })}
-                          </div>
                         </div>
                       ) : (
                         <div className="px-4 md:px-8 py-16 text-center">
