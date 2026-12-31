@@ -50,13 +50,13 @@ export const SeriesGenreCarousel = ({ title, items, onSelect }: SeriesGenreCarou
               aria-label={`Abrir ${item.name}`}
               className="group w-[calc(100vw_-_2rem)] flex-none snap-start overflow-hidden rounded-2xl bg-card text-left shadow-sm transition hover:-translate-y-1 hover:shadow-lg sm:w-[calc(50vw_-_1.5rem)] lg:w-[calc(33.333vw_-_2rem)]"
             >
-              <div className="relative aspect-video overflow-hidden">
+              <div className="relative overflow-hidden">
                 <img
                   loading="lazy"
                   decoding="async"
                   src={item.cover}
                   alt=""
-                  className="h-full w-full object-cover transition duration-300 group-hover:scale-105"
+                  className="block h-auto w-full transition duration-300 group-hover:scale-105"
                   onError={event => {
                     event.currentTarget.onerror = null;
                     event.currentTarget.src = `${import.meta.env.BASE_URL}cover-fallback.svg`;
