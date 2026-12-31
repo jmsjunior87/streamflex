@@ -13,6 +13,7 @@ import { Header } from '@/components/Header';
 import { FeaturedBanner } from '@/components/FeaturedBanner';
 import { CategoryCarousel } from '@/components/CategoryCarousel';
 import { SeriesGenreCarousel } from '@/components/SeriesGenreCarousel';
+import { UpcomingCatalogSection, type UpcomingCatalogItem } from '@/components/UpcomingCatalogSection';
 import { VideoPlayer, preloadYouTubeIframeApi } from '@/components/VideoPlayer';
 import { SearchPage } from '@/components/SearchPage';
 import { FavoritesPage } from '@/components/FavoritesPage';
@@ -3232,6 +3233,7 @@ const OSWALDO_CATEGORY_ID = 'Oswaldo';
 const GUMBALL_CATEGORY_ID = 'O Incrível Mundo de Gumball';
 const GUMBALL_SEASON_2_ID = 'O Incrível Mundo de Gumball - Temporada 2';
 const DIGITAL_CIRCUS_CATEGORY_ID = 'O Incrível Circo Digital';
+const UPCOMING_CATALOG_ITEMS: UpcomingCatalogItem[] = [];
 const SERIES_GENRES: Record<string, string[]> = {
   [ATTACK_ON_TITAN_CATEGORY_ID]: ['Anime', 'Ação', 'Aventura', 'Drama', 'Fantasia', 'Violência', 'Animação'],
   [HORA_DE_AVENTURA_CATEGORY_ID]: ['Aventura', 'Comédia', 'Fantasia', 'Infantil', 'Para família', 'Animação'],
@@ -3548,6 +3550,11 @@ const Index = () => {
   }>>({});
 
   const topCategories = CATEGORIES.filter(c => !c.parentId && !HIDDEN_CATALOG_CATEGORY_IDS.has(c.id));
+  const upcomingCatalogItems = UPCOMING_CATALOG_ITEMS.filter(item => {
+    if (!item.releaseDate) return true;
+    const releaseTime = Date.parse(item.releaseDate);
+    return Number.isNaN(releaseTime) || releaseTime > Date.now();
+  });
   const catalogGenreSections = CATALOG_GENRE_ORDER
     .map(genre => ({
       title: genre,
@@ -4567,8 +4574,9 @@ const Index = () => {
                           </button>
                         </div>
                       </div>
-                      {catalogGenreSections.length > 0 ? (
+                      {catalogGenreSections.length > 0 || upcomingCatalogItems.length > 0 ? (
                         <div className="space-y-10 px-4 py-6 md:px-8">
+                          <UpcomingCatalogSection items={upcomingCatalogItems} />
                           {catalogGenreSections.map(section => (
                             <SeriesGenreCarousel
                               key={section.title}
