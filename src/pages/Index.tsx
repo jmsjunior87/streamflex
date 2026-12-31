@@ -3575,6 +3575,36 @@ const Index = () => {
     return Number.isNaN(releaseTime) || releaseTime > Date.now();
   });
   const upcomingCatalogItems = [...upcomingCategoryItems, ...manualUpcomingItems];
+  const justReleasedItems = UPCOMING_CATALOG_ITEMS
+    .filter(item => item.releaseDate && Number.isFinite(Date.parse(item.releaseDate)) && Date.parse(item.releaseDate) <= Date.now())
+    .sort((a, b) => Date.parse(b.releaseDate!) - Date.parse(a.releaseDate!))
+    .map(item => ({ id: item.targetId ?? item.id, name: item.title, cover: item.cover }));
+  const existingNoveltyItems = CATEGORIES
+    .filter(category => !HIDDEN_CATALOG_CATEGORY_IDS.has(category.id))
+    .filter(category => mockVideos.some(video => category.parentId
+      ? video.subcategoryId === category.id
+      : video.categoryId === category.id))
+    .map(category => {
+      const parentName = category.parentId
+        ? CATEGORIES.find(parent => parent.id === category.parentId)?.name ?? category.parentId
+        : null;
+      const seasonName = category.name.split(' - ').slice(-1)[0];
+      return {
+        id: category.id,
+        name: parentName ? `${parentName} — ${seasonName}` : category.name,
+        cover: CATEGORY_COVER_IMAGES[category.id]
+          ?? (category.parentId ? CATEGORY_COVER_IMAGES[category.parentId] : undefined)
+          ?? `${import.meta.env.BASE_URL}cover-fallback.svg`,
+      };
+    });
+  const noveltyItemIds = new Set<string>();
+  const noveltyItems = [...justReleasedItems, ...existingNoveltyItems]
+    .filter(item => {
+      if (noveltyItemIds.has(item.id)) return false;
+      noveltyItemIds.add(item.id);
+      return true;
+    })
+    .slice(0, 8);
   const catalogGenreSections = CATALOG_GENRE_ORDER
     .map(genre => ({
       title: genre,
@@ -4046,6 +4076,21 @@ const Index = () => {
     setSelectedSubcategoryId(subcategoryId);
     setCurrentPlaylist(parentCategoryId ? getOrderedSeriesPlaylist(parentCategoryId) : videos);
     setSelectedVideo(null);
+  };
+
+  const handleNoveltySelect = (itemId: string) => {
+    const category = CATEGORIES.find(item => item.id === itemId);
+    if (category?.parentId) {
+      handleCategorySelect(category.parentId);
+      handleSubcategorySelect(category.id);
+      return;
+    }
+    if (category) {
+      handleCategorySelect(category.id);
+      return;
+    }
+    const video = mockVideos.find(item => item.id === itemId);
+    if (video) handleVideoSelect(video);
   };
 
   const handleVideoEnded = () => {
@@ -4597,6 +4642,13 @@ const Index = () => {
                       {catalogGenreSections.length > 0 || upcomingCatalogItems.length > 0 ? (
                         <div className="space-y-10 px-4 py-6 md:px-8">
                           <UpcomingCatalogSection items={upcomingCatalogItems} />
+                          {noveltyItems.length > 0 && (
+                            <SeriesGenreCarousel
+                              title="Novidades"
+                              items={noveltyItems}
+                              onSelect={handleNoveltySelect}
+                            />
+                          )}
                           {catalogGenreSections.map(section => (
                             <SeriesGenreCarousel
                               key={section.title}

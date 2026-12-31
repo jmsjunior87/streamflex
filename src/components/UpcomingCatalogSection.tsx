@@ -7,6 +7,7 @@ export interface UpcomingCatalogItem {
   type: string;
   cover: string;
   releaseDate?: string;
+  targetId?: string;
 }
 
 interface UpcomingCatalogSectionProps {
