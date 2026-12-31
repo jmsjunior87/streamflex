@@ -3232,7 +3232,7 @@ const GUMBALL_CATEGORY_ID = 'O Incrível Mundo de Gumball';
 const GUMBALL_SEASON_2_ID = 'O Incrível Mundo de Gumball - Temporada 2';
 const DIGITAL_CIRCUS_CATEGORY_ID = 'O Incrível Circo Digital';
 const SERIES_GENRES: Record<string, string[]> = {
-  [ATTACK_ON_TITAN_CATEGORY_ID]: ['Ação', 'Aventura', 'Drama', 'Fantasia'],
+  [ATTACK_ON_TITAN_CATEGORY_ID]: ['Anime', 'Ação', 'Aventura', 'Drama', 'Fantasia'],
   [HORA_DE_AVENTURA_CATEGORY_ID]: ['Aventura', 'Comédia', 'Fantasia', 'Infantil'],
   [APENAS_UM_SHOW_CATEGORY_ID]: ['Aventura', 'Comédia', 'Fantasia', 'Infantil'],
   [THE_LOUD_HOUSE_CATEGORY_ID]: ['Comédia', 'Família', 'Infantil'],
