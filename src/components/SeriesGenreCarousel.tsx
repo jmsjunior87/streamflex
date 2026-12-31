@@ -39,7 +39,7 @@ export const SeriesGenreCarousel = ({ title, items, onSelect }: SeriesGenreCarou
         </button>
         <div
           ref={scrollRef}
-          className="scrollbar-hide flex snap-x snap-mandatory gap-3 overflow-x-auto scroll-smooth px-12 py-3 md:gap-4"
+          className="scrollbar-hide flex snap-x snap-mandatory gap-3 overflow-x-auto scroll-smooth px-0 py-3 md:gap-4"
           style={{ scrollbarWidth: 'none', msOverflowStyle: 'none' }}
         >
           {items.map(item => (
@@ -48,7 +48,7 @@ export const SeriesGenreCarousel = ({ title, items, onSelect }: SeriesGenreCarou
               type="button"
               onClick={() => onSelect(item.id)}
               aria-label={`Abrir ${item.name}`}
-              className="group w-[280px] flex-none snap-start overflow-hidden rounded-2xl bg-card text-left shadow-sm transition hover:-translate-y-1 hover:shadow-lg sm:w-[340px] lg:w-[400px]"
+              className="group w-[calc(100vw_-_2rem)] flex-none snap-start overflow-hidden rounded-2xl bg-card text-left shadow-sm transition hover:-translate-y-1 hover:shadow-lg sm:w-[calc(50vw_-_1.5rem)] lg:w-[calc(33.333vw_-_2rem)]"
             >
               <div className="relative aspect-video overflow-hidden">
                 <img
