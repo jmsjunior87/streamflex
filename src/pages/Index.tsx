@@ -167,6 +167,7 @@ const GUMBALL_CHRONICLES_EPISODES = [
 const HIDDEN_CATALOG_CATEGORY_IDS = new Set<string>();
 const TEMPORARILY_UNAVAILABLE_SEASON_IDS = new Set([
   'O Incrível Mundo de Gumball - Temporada 3',
+  'O Incrível Mundo de Gumball - Temporada 5',
 ]);
 const isTemporarilyUnavailableEpisode = (video: Pick<Video, 'subcategoryId'>) =>
   TEMPORARILY_UNAVAILABLE_SEASON_IDS.has(video.subcategoryId ?? '');
