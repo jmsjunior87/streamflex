@@ -165,8 +165,14 @@ const GUMBALL_CHRONICLES_EPISODES = [
   [8, 'Herança Ancestral', 'https://pomf2.lain.la/f/33yuunw9.mp4'],
 ] as const;
 const HIDDEN_CATALOG_CATEGORY_IDS = new Set<string>();
+const TEMPORARILY_UNAVAILABLE_SEASON_IDS = new Set([
+  'O Incrível Mundo de Gumball - Temporada 3',
+]);
+const isTemporarilyUnavailableEpisode = (video: Pick<Video, 'subcategoryId'>) =>
+  TEMPORARILY_UNAVAILABLE_SEASON_IDS.has(video.subcategoryId ?? '');
 const isCatalogVideoVisible = (video: Video) =>
-  !HIDDEN_CATALOG_CATEGORY_IDS.has(video.categoryId ?? '');
+  !HIDDEN_CATALOG_CATEGORY_IDS.has(video.categoryId ?? '') &&
+  !isTemporarilyUnavailableEpisode(video);
 const formatEpisodeAvailability = (count: number) =>
   count === 0 ? 'Em breve' : `${count} episódio${count === 1 ? '' : 's'}`;
 const CARTOON_NETWORK_SERIES = [
@@ -3428,6 +3434,7 @@ const isTvEpisodeAllowed = (video: Video) => {
     THE_LOUD_HOUSE_CATEGORY_ID,
   ];
   if (!video.subcategoryId || !video.videoUrl || /^trailer\b/i.test(video.title.trim())) return false;
+  if (isTemporarilyUnavailableEpisode(video)) return false;
   if (excludedSeriesIds.includes(video.categoryId)) return false;
 
   return true;
@@ -3718,7 +3725,7 @@ const Index = () => {
             : season.name,
           episodes: seriesVideos.filter(video => video.subcategoryId === season.id),
         }))
-        .filter(season => season.episodes.length > 0)
+        .filter(season => season.episodes.length > 0 && !TEMPORARILY_UNAVAILABLE_SEASON_IDS.has(season.id))
     : [];
   const isFinalEpisodeOfSeries = Boolean(
     selectedVideo?.subcategoryId &&
@@ -4079,6 +4086,7 @@ const Index = () => {
   };
 
   const handleSubcategorySelect = (subcategoryId: string) => {
+    if (TEMPORARILY_UNAVAILABLE_SEASON_IDS.has(subcategoryId)) return;
     const videos = mockVideos.filter(v => v.subcategoryId === subcategoryId);
     const parentCategoryId = CATEGORIES.find(category => category.id === subcategoryId)?.parentId;
     setSelectedSubcategoryId(subcategoryId);
@@ -4712,11 +4720,15 @@ const Index = () => {
                           {subcategories.map(sub => {
                             const cover = getCoverForCategoryOrSubcategory(sub.id);
                             const videosCount = mockVideos.filter(v => v.subcategoryId === sub.id).length;
+                            const isUnavailable = TEMPORARILY_UNAVAILABLE_SEASON_IDS.has(sub.id);
                             return (
                               <button
                                 key={sub.id}
+                                type="button"
+                                disabled={isUnavailable}
+                                aria-disabled={isUnavailable}
                                 onClick={() => handleSubcategorySelect(sub.id)}
-                                className="group rounded-3xl border border-gray-200 dark:border-slate-700 bg-white dark:bg-slate-800 p-5 text-left shadow-sm hover:border-blue-400 dark:hover:border-blue-500 hover:shadow-md transition"
+                                className={`group rounded-3xl border border-gray-200 dark:border-slate-700 bg-white dark:bg-slate-800 p-5 text-left shadow-sm transition ${isUnavailable ? 'cursor-not-allowed opacity-75' : 'hover:border-blue-400 dark:hover:border-blue-500 hover:shadow-md'}`}
                               >
                                 <div className="relative aspect-video rounded-3xl overflow-hidden bg-slate-100 dark:bg-slate-700">
                                   {cover ? (
@@ -4736,7 +4748,11 @@ const Index = () => {
                                 </div>
                                 <div className="mt-4">
                                   <h3 className="text-xl font-semibold text-gray-900 dark:text-white">{sub.name}</h3>
-                                  {videosCount > 0 ? (
+                                  {isUnavailable ? (
+                                    <span className="mt-3 inline-flex rounded-full border border-amber-400/60 bg-amber-100 px-4 py-2 text-sm font-bold text-amber-900 shadow-sm dark:bg-amber-400/15 dark:text-amber-300">
+                                      {'Indispon\u00edvel no momento'}
+                                    </span>
+                                  ) : videosCount > 0 ? (
                                     <p className="mt-2 text-sm text-gray-600 dark:text-gray-300">
                                       {videosCount} episódio{videosCount === 1 ? '' : 's'}
                                     </p>
@@ -4873,19 +4889,26 @@ const Index = () => {
                               >
                                 {subcategories.map(season => {
                                   const seasonEpisodeCount = mockVideos.filter(video => video.subcategoryId === season.id).length;
+                                  const isUnavailable = TEMPORARILY_UNAVAILABLE_SEASON_IDS.has(season.id);
                                   return (
                                     <button
                                       key={season.id}
                                       type="button"
+                                      disabled={isUnavailable}
+                                      aria-disabled={isUnavailable}
                                       aria-pressed={selectedSubcategoryId === season.id}
                                       onClick={() => {
                                         handleSubcategorySelect(season.id);
                                         setIsSeasonMenuOpen(false);
                                       }}
-                                      className="flex w-full items-center justify-between gap-5 whitespace-nowrap rounded-lg px-4 py-2 text-left text-white hover:bg-slate-700"
+                                      className={`flex w-full items-center justify-between gap-5 whitespace-nowrap rounded-lg px-4 py-2 text-left text-white ${isUnavailable ? 'cursor-not-allowed opacity-60' : 'hover:bg-slate-700'}`}
                                     >
                                       <span>{season.name.split(' - ').slice(-1)[0]}</span>
-                                      {seasonEpisodeCount === 0 && (
+                                      {isUnavailable ? (
+                                        <span className="rounded-full bg-amber-400/15 px-2 py-1 text-xs font-bold tracking-wide text-amber-300">
+                                          Indisponível
+                                        </span>
+                                      ) : seasonEpisodeCount === 0 && (
                                         <span className="rounded-full bg-amber-400/15 px-2 py-1 text-xs font-bold uppercase tracking-wide text-amber-300">
                                           Em breve
                                         </span>
