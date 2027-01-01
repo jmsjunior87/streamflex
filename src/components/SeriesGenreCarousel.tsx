@@ -5,6 +5,7 @@ export interface SeriesGenreItem {
   id: string;
   name: string;
   cover: string;
+  unavailable?: boolean;
 }
 
 interface SeriesGenreCarouselProps {
@@ -46,9 +47,11 @@ export const SeriesGenreCarousel = ({ title, items, onSelect }: SeriesGenreCarou
             <button
               key={item.id}
               type="button"
+              disabled={item.unavailable}
+              aria-disabled={item.unavailable}
               onClick={() => onSelect(item.id)}
               aria-label={`Abrir ${item.name}`}
-              className="group w-[calc(100vw_-_2rem)] flex-none snap-start overflow-hidden rounded-2xl bg-card text-left shadow-sm transition hover:-translate-y-1 hover:shadow-lg sm:w-[calc(50vw_-_1.5rem)] lg:w-[calc(33.333vw_-_2rem)]"
+              className={`group w-[calc(100vw_-_2rem)] flex-none snap-start overflow-hidden rounded-2xl bg-card text-left shadow-sm transition sm:w-[calc(50vw_-_1.5rem)] lg:w-[calc(33.333vw_-_2rem)] ${item.unavailable ? 'cursor-not-allowed opacity-75' : 'hover:-translate-y-1 hover:shadow-lg'}`}
             >
               <div className="relative overflow-hidden">
                 <img
@@ -65,6 +68,11 @@ export const SeriesGenreCarousel = ({ title, items, onSelect }: SeriesGenreCarou
               </div>
               <div className="p-3">
                 <span className="line-clamp-2 text-sm font-semibold text-foreground md:text-base">{item.name}</span>
+                {item.unavailable && (
+                  <span className="mt-2 inline-flex rounded-full border border-amber-400/60 bg-amber-100 px-3 py-1 text-xs font-bold text-amber-900 dark:bg-amber-400/15 dark:text-amber-300">
+                    {'Indispon\u00edvel no momento'}
+                  </span>
+                )}
               </div>
             </button>
           ))}

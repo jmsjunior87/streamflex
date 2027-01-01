@@ -172,6 +172,7 @@ const isTemporarilyUnavailableEpisode = (video: Pick<Video, 'subcategoryId'>) =>
   TEMPORARILY_UNAVAILABLE_SEASON_IDS.has(video.subcategoryId ?? '');
 const isCatalogVideoVisible = (video: Video) =>
   !HIDDEN_CATALOG_CATEGORY_IDS.has(video.categoryId ?? '') &&
+  !TEMPORARILY_UNAVAILABLE_CATEGORY_IDS.has(video.categoryId ?? '') &&
   !isTemporarilyUnavailableEpisode(video);
 const formatEpisodeAvailability = (count: number) =>
   count === 0 ? 'Em breve' : `${count} episódio${count === 1 ? '' : 's'}`;
@@ -304,6 +305,7 @@ const MURDER_DRONES_SEASON_1_EPISODES = [
 const UNDER_CHIBI_CATEGORY_ID = 'Under Chibi';
 const UNDER_CHIBI_SEASON_1_ID = `${UNDER_CHIBI_CATEGORY_ID} - Temporada 1`;
 const THE_LOUD_HOUSE_CATEGORY_ID = 'The Loud House';
+const TEMPORARILY_UNAVAILABLE_CATEGORY_IDS = new Set([THE_LOUD_HOUSE_CATEGORY_ID]);
 const THE_LOUD_HOUSE_SEASON_1_ID = `${THE_LOUD_HOUSE_CATEGORY_ID} - Temporada 1`;
 const THE_LOUD_HOUSE_SEASON_1_EPISODES = [
   [1, 2, 'https://visiontv.shop/series/340569/452831/111357.mp4'],
@@ -3627,7 +3629,7 @@ const Index = () => {
     }))
     .filter(section => section.categories.length > 0);
   const searchableCategories = [
-    ...topCategories.filter(category => category.id !== ZICA_CATEGORY_ID),
+    ...topCategories.filter(category => category.id !== ZICA_CATEGORY_ID && !TEMPORARILY_UNAVAILABLE_CATEGORY_IDS.has(category.id)),
     ...(CATEGORIES.find(category => category.id === ZICA_CATEGORY_ID) ? [CATEGORIES.find(category => category.id === ZICA_CATEGORY_ID)!] : []),
   ];
   const groupedTvChannels = [
@@ -4058,7 +4060,7 @@ const Index = () => {
   };
 
   const handleCategorySelect = (categoryId: string) => {
-    if (HIDDEN_CATALOG_CATEGORY_IDS.has(categoryId)) return;
+    if (HIDDEN_CATALOG_CATEGORY_IDS.has(categoryId) || TEMPORARILY_UNAVAILABLE_CATEGORY_IDS.has(categoryId)) return;
 
     const firstSubcategory = CATEGORIES.find(c => c.parentId === categoryId);
     const videos = firstSubcategory
@@ -4446,8 +4448,11 @@ const Index = () => {
                           </div>
                         </button>
                         <button
+                          type="button"
+                          disabled={TEMPORARILY_UNAVAILABLE_CATEGORY_IDS.has(THE_LOUD_HOUSE_CATEGORY_ID)}
+                          aria-disabled={TEMPORARILY_UNAVAILABLE_CATEGORY_IDS.has(THE_LOUD_HOUSE_CATEGORY_ID)}
                           onClick={() => handleCategorySelect(THE_LOUD_HOUSE_CATEGORY_ID)}
-                          className="group text-left"
+                          className="group cursor-not-allowed text-left opacity-75"
                         >
                           <div className="relative aspect-video overflow-hidden rounded-3xl border border-gray-200 bg-slate-100 shadow-sm transition hover:border-blue-400 hover:shadow-md dark:border-slate-700 dark:bg-slate-700">
                             <img
@@ -4471,7 +4476,9 @@ const Index = () => {
                                 onError={(event) => { event.currentTarget.onerror = null; event.currentTarget.src = `${import.meta.env.BASE_URL}cover-fallback.svg`; }}
                               />
                             </h3>
-                            <p className="mt-2 text-sm text-gray-600 dark:text-gray-300">26 arquivos · 52 episódios</p>
+                            <span className="mt-2 inline-flex rounded-full border border-amber-400/60 bg-amber-100 px-3 py-1 text-xs font-bold text-amber-900 dark:bg-amber-400/15 dark:text-amber-300">
+                              {'Indispon\u00edvel no momento'}
+                            </span>
                             <ImdbRating rating={SERIES_IMDB_INFO[THE_LOUD_HOUSE_CATEGORY_ID]} className="mt-3" />
                           </div>
                         </button>
@@ -4668,7 +4675,10 @@ const Index = () => {
                           {noveltyItems.length > 0 && (
                             <SeriesGenreCarousel
                               title="Novidades"
-                              items={noveltyItems}
+                              items={noveltyItems.map(item => ({
+                                ...item,
+                                unavailable: TEMPORARILY_UNAVAILABLE_CATEGORY_IDS.has(item.id),
+                              }))}
                               onSelect={handleNoveltySelect}
                             />
                           )}
@@ -4680,6 +4690,7 @@ const Index = () => {
                                 id: category.id,
                                 name: category.name,
                                 cover: getCoverForCategoryOrSubcategory(category.id),
+                                unavailable: TEMPORARILY_UNAVAILABLE_CATEGORY_IDS.has(category.id),
                               }))}
                               onSelect={handleCategorySelect}
                             />
