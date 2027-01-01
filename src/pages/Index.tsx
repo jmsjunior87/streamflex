@@ -4649,6 +4649,13 @@ const Index = () => {
                       </div>
                       {catalogGenreSections.length > 0 || upcomingCatalogItems.length > 0 ? (
                         <div className="space-y-10 px-4 py-6 md:px-8">
+                          <div
+                            role="note"
+                            className="flex items-center gap-3 rounded-xl border border-amber-300/60 bg-amber-50 px-4 py-3 text-sm text-amber-950 dark:border-amber-700/50 dark:bg-amber-950/30 dark:text-amber-100"
+                          >
+                            <span className="font-semibold">Aviso</span>
+                            <p>{'Alguns t\u00edtulos podem estar indispon\u00edveis no momento.'}</p>
+                          </div>
                           <UpcomingCatalogSection items={upcomingCatalogItems} />
                           {noveltyItems.length > 0 && (
                             <SeriesGenreCarousel
